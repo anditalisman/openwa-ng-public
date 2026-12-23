@@ -43,7 +43,8 @@
     "refresh": "Aktualisieren",
     "errorGeneric": "Ein Fehler ist aufgetreten",
     "unknownError": "Unbekannter Fehler",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "copy": "Kopieren"
   },
   "theme": {
     "light": "Hell",
@@ -186,8 +187,86 @@
     "connectionError": "Verbindung zum Server nicht möglich. Bitte versuche es erneut.",
     "help": "Brauchst du Hilfe?",
     "viewDocs": "Dokumentation ansehen",
-    "footer": "Mit ❤️ erstellt von Yudhi Armyndharis und der OpenWA-Community",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "Kein API-Schlüssel? Jetzt anfordern",
+    "forgotApiKey": "API-Schlüssel verloren? Wiederherstellen",
+    "version": "v{{version}} · {{date}}",
+    "email": "E-Mail",
+    "emailPlaceholder": "sie@example.com",
+    "password": "Passwort",
+    "passwordPlaceholder": "Passwort eingeben",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "credentialsRequired": "E-Mail und Passwort sind erforderlich",
+    "signIn": "Anmelden",
+    "signingIn": "Anmeldung läuft...",
+    "forgotPassword": "Passwort vergessen oder erste Anmeldung?"
+  },
+  "requestApiKey": {
+    "title": "API-Schlüssel anfordern",
+    "subtitle": "Geben Sie Ihren Namen und Ihre dienstliche E-Mail-Adresse ein — wir senden Ihnen einen Bestätigungslink zur Ausstellung Ihres Schlüssels.",
+    "corporateEmailHint": "Verwenden Sie Ihre geschäftliche E-Mail-Adresse. Anfragen von privaten oder unbekannten Domains erhalten keinen Schlüssel.",
+    "nameLabel": "Ihr Name",
+    "namePlaceholder": "z. B. Budi Santoso",
+    "emailLabel": "Dienstliche E-Mail",
+    "emailPlaceholder": "sie@beispiel.com",
+    "fieldsRequired": "Name und E-Mail sind erforderlich",
+    "submit": "Bestätigungs-E-Mail senden",
+    "submitting": "Wird gesendet...",
+    "submittedTitle": "Prüfen Sie Ihre E-Mails",
+    "submittedBody": "Wenn {{email}} berechtigt ist, ist ein Bestätigungslink unterwegs. Klicken Sie darauf, um Ihren API-Schlüssel zu erhalten.",
+    "lostKeyInstead": "Haben Sie bereits einen Schlüssel, aber ihn verloren? Stattdessen wiederherstellen",
+    "backToLogin": "Zurück zur Anmeldung"
+  },
+  "verifyApiKey": {
+    "verifying": "Ihr Link wird überprüft...",
+    "successTitle": "Ihr API-Schlüssel ist bereit",
+    "successBody": "Kopieren Sie ihn jetzt — er wird nicht erneut angezeigt.",
+    "errorTitle": "Verifizierung fehlgeschlagen",
+    "missingToken": "Diesem Link fehlt das Bestätigungstoken."
+  },
+  "forgotApiKey": {
+    "title": "API-Schlüssel wiederherstellen",
+    "subtitle": "Geben Sie Ihren Namen und die dienstliche E-Mail-Adresse ein, für die Ihr Schlüssel registriert ist — wir senden Ihnen einen Bestätigungslink zur Ausstellung eines Ersatzschlüssels.",
+    "corporateEmailHint": "Verwenden Sie Ihre geschäftliche E-Mail-Adresse. Anfragen von privaten oder unbekannten Domains erhalten keinen Schlüssel.",
+    "nameLabel": "Ihr Name",
+    "namePlaceholder": "z. B. Budi Santoso",
+    "emailLabel": "Dienstliche E-Mail",
+    "emailPlaceholder": "sie@beispiel.com",
+    "fieldsRequired": "Name und E-Mail sind erforderlich",
+    "submit": "Wiederherstellungs-E-Mail senden",
+    "submitting": "Wird gesendet...",
+    "submittedTitle": "Prüfen Sie Ihre E-Mails",
+    "submittedBody": "Wenn für {{email}} ein Schlüssel registriert ist, ist ein Wiederherstellungslink unterwegs. Ein Klick darauf deaktiviert den alten Schlüssel und stellt einen neuen aus.",
+    "requestNewInstead": "Noch nie einen Schlüssel angefordert? Stattdessen einen anfordern"
+  },
+  "recoverApiKey": {
+    "successTitle": "Ihr API-Schlüssel wurde wiederhergestellt",
+    "successBodyRevoked_one": "Ihr vorheriger Schlüssel wurde deaktiviert. Kopieren Sie den neuen jetzt — er wird nicht erneut angezeigt.",
+    "successBodyRevoked_other": "Ihre {{count}} vorherigen Schlüssel wurden deaktiviert. Kopieren Sie den neuen jetzt — er wird nicht erneut angezeigt.",
+    "successBodyNoneRevoked": "Kopieren Sie ihn jetzt — er wird nicht erneut angezeigt."
+  },
+  "forgotPassword": {
+    "title": "Passwort festlegen oder zurücksetzen",
+    "subtitle": "Geben Sie Ihre Konto-E-Mail ein, wir senden Ihnen einen Link zum Festlegen eines neuen Passworts.",
+    "emailRequired": "E-Mail ist erforderlich",
+    "submit": "Link senden",
+    "submitting": "Wird gesendet...",
+    "submittedTitle": "Prüfen Sie Ihr Postfach",
+    "submittedBody": "Falls {{email}} ein Dashboard-Konto hat, ist ein Link zum Festlegen des Passworts unterwegs.",
+    "backToLogin": "Zurück zur Anmeldung"
+  },
+  "resetPassword": {
+    "title": "Neues Passwort festlegen",
+    "subtitle": "Wählen Sie ein Passwort mit mindestens {{min}} Zeichen.",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "tooShort": "Das Passwort muss mindestens {{min}} Zeichen lang sein",
+    "mismatch": "Die Passwörter stimmen nicht überein",
+    "submit": "Passwort speichern",
+    "submitting": "Wird gespeichert...",
+    "doneTitle": "Passwort gespeichert",
+    "doneBody": "Sie können sich jetzt mit Ihrem neuen Passwort anmelden.",
+    "missingToken": "Diesem Link fehlt das Token. Fordern Sie auf der Anmeldeseite einen neuen an."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -575,19 +654,16 @@
       "copy": "Kopieren",
       "revoke": "Widerrufen",
       "delete": "Löschen",
-      "editSessions": "Sitzungen bearbeiten"
+      "edit": "Bearbeiten"
     },
-    "sessions": {
-      "label": "Sitzungszugriff",
-      "hint": "Wählen Sie die Sitzungen, die dieser Schlüssel nutzen darf.",
-      "all": "Alle Sitzungen",
-      "empty": "Noch keine Sitzungen. Dieser Schlüssel kann auf alle zugreifen, sobald welche existieren.",
-      "restricted": "{{count}} ausgewählt",
-      "editTitle": "Sitzungszugriff bearbeiten",
-      "save": "Speichern",
-      "choose": "Sitzungen wählen",
-      "leaveAll": "Für alle Sitzungen belassen"
-    }
+    "sessionsLabel": "Sitzungen",
+    "sessionsHint": "Leer lassen, um Zugriff auf alle Sitzungen zu erlauben",
+    "noSessionsYet": "Noch keine Sitzungen",
+    "allSessions": "Alle Sitzungen",
+    "sessionsCount": "{{count}} Sitzung",
+    "sessionsCount_other": "{{count}} Sitzungen",
+    "editTitle": "API-Schlüssel bearbeiten",
+    "saveChanges": "Änderungen speichern"
   },
   "logs": {
     "title": "Audit-Protokolle",

@@ -101,12 +101,18 @@ async function capture(profile: string): Promise<CapturedConfig> {
 
 /**
  * Regression lock: the Docker-API orchestration path (DockerService.getContainerSpec) must stay
- * in parity with the equivalent services in docker-compose.yml. Reads the real compose file so a
- * drift on EITHER side fails here. Deliberate differences (built-in credentials, the postgres
+ * in parity with the equivalent services in docker-compose.full.yml. Reads the real compose file so
+ * a drift on EITHER side fails here. Deliberate differences (built-in credentials, the postgres
  * init-script mount) are locked too — see the getContainerSpec docblock for the rationale.
+ *
+ * Reads docker-compose.full.yml, NOT the default docker-compose.yml: this fork's default compose
+ * is a trimmed variant (no built-in postgres/minio — it expects an external
+ * Postgres or SQLite and local storage), but DockerService.getContainerSpec still supports
+ * orchestrating those profiles for anyone who re-enables them, so docker-compose.full.yml is kept
+ * as the reference those code paths are checked against.
  */
-describe('DockerService managed specs ↔ docker-compose.yml parity', () => {
-  const compose = yaml.load(readFileSync(join(__dirname, '../../../docker-compose.yml'), 'utf8')) as ComposeFile;
+describe('DockerService managed specs ↔ docker-compose.full.yml parity', () => {
+  const compose = yaml.load(readFileSync(join(__dirname, '../../../docker-compose.full.yml'), 'utf8')) as ComposeFile;
 
   // getContainerSpec reads the S3 credential env vars at call time; scrub them so the
   // default-fallback assertions don't depend on the developer's shell.
@@ -310,6 +316,14 @@ describe('DockerService managed specs ↔ docker-compose.yml parity', () => {
       DATABASE_SSL: 'dashboard-managed',
       DATABASE_SSL_REJECT_UNAUTHORIZED: 'dashboard-managed',
       QUEUE_ENABLED: 'dashboard-managed (.env.example documents that a host value is not forwarded)',
+      // This stack's production compose is local-filesystem-only storage (see the STORAGE_TYPE
+      // comment above it); an operator who needs S3/MinIO runs docker-compose.dev.yml, which does
+      // forward these.
+      S3_ENDPOINT: 'local-storage-only production compose',
+      S3_BUCKET: 'local-storage-only production compose',
+      S3_REGION: 'local-storage-only production compose',
+      S3_ACCESS_KEY_ID: 'local-storage-only production compose',
+      S3_SECRET_ACCESS_KEY: 'local-storage-only production compose',
       // A typo or an absent value leaves these at the SECURE / documented-default state, so not
       // forwarding them cannot degrade a deployment.
       WEBHOOK_SSRF_PROTECT: 'fails safe (default on)',
@@ -440,7 +454,10 @@ describe('PostgreSQL client is not older than the servers the stack ships', () =
 
   it('the Dockerfile client covers both the compose server and the managed-container server', () => {
     const client = major('Dockerfile', /postgresql-client-(\d+)/);
-    const composeServer = major('docker-compose.yml', /image:\s*postgres:(\d+)/);
+    // docker-compose.full.yml, not docker-compose.yml: this fork's default compose has the bundled
+    // Postgres/MinIO containers deliberately removed (see the parity describe block above), so the
+    // version pin lives only in the full variant.
+    const composeServer = major('docker-compose.full.yml', /image:\s*postgres:(\d+)/);
     const managedServer = major('src/modules/docker/docker.service.ts', /image: 'postgres:(\d+)/);
 
     // Reported together so a failure names every version at once rather than the first mismatch.

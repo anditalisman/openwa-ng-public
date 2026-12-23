@@ -28,22 +28,18 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import {
   useApiKeysQuery,
   useCreateApiKeyMutation,
+  useUpdateApiKeyMutation,
   useDeleteApiKeyMutation,
   useRevokeApiKeyMutation,
   useSessionsQuery,
-  useUpdateApiKeyMutation,
 } from '../hooks/queries';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
-import { SessionScopePicker } from '../components/SessionScopePicker';
 import { useToast } from '../hooks/useToast';
 import { copyToClipboard } from '../utils/clipboard';
-import { canScopeSessions, sameSessionScope, sessionScopeNames } from '../utils/sessionScope';
 import './ApiKeys.css';
 
 const roleNames = ['admin', 'operator', 'viewer'] as const;
-
-const emptyKeyForm = { name: '', role: 'operator', allowedSessions: [] as string[] };
 
 function useWindowSize() {
   const [width, setWidth] = useState(window.innerWidth);
@@ -74,12 +70,17 @@ export function ApiKeys() {
   const revokeMutation = useRevokeApiKeyMutation();
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
   const [showModal, setShowModal] = useState(false);
-  const [newKey, setNewKey] = useState(emptyKeyForm);
+  const [newKey, setNewKey] = useState<{ name: string; role: string; allowedSessions: string[] }>({
+    name: '',
+    role: 'operator',
+    allowedSessions: [],
+  });
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [editingKey, setEditingKey] = useState<ApiKey | null>(null);
-  const [editSessions, setEditSessions] = useState<string[]>([]);
   const [confirmAction, setConfirmAction] = useState<{ type: 'delete' | 'revoke'; id: string; name: string } | null>(
+    null,
+  );
+  const [editKey, setEditKey] = useState<{ id: string; name: string; role: string; allowedSessions: string[] } | null>(
     null,
   );
 
@@ -92,52 +93,63 @@ export function ApiKeys() {
     setColumnVisibility({ key: !isSmall, lastUsed: !isMobile });
   }, [isMobile, isSmall]);
 
-  const closeCreateModal = () => {
-    setShowModal(false);
-    setCreatedKey(null);
-    setNewKey(emptyKeyForm);
-  };
-
   const handleCreate = async () => {
     if (!newKey.name) return;
     try {
       const created = await createMutation.mutateAsync({
         name: newKey.name,
         role: newKey.role,
-        ...(canScopeSessions(newKey.role) ? { allowedSessions: newKey.allowedSessions } : {}),
+        allowedSessions: newKey.allowedSessions,
       });
       setCreatedKey(created.apiKey || null);
-      setNewKey(emptyKeyForm);
+      setNewKey({ name: '', role: 'operator', allowedSessions: [] });
     } catch (err) {
       console.error('Failed to create:', err);
       toast.error(t('apiKeys.createBtn'), err instanceof Error ? err.message : t('common.unknownError'));
     }
   };
 
-  const openEditSessions = (apiKey: ApiKey) => {
-    setEditingKey(apiKey);
-    setEditSessions(apiKey.allowedSessions ?? []);
+  const toggleNewSession = (sessionId: string) => {
+    setNewKey(prev => ({
+      ...prev,
+      allowedSessions: prev.allowedSessions.includes(sessionId)
+        ? prev.allowedSessions.filter(id => id !== sessionId)
+        : [...prev.allowedSessions, sessionId],
+    }));
   };
 
-  const handleSaveSessions = async () => {
-    if (!editingKey) return;
-    // An unchanged Save must not be sent. The server writes `allowedSessions` whenever the field is
-    // present, and storing [] over a key that was never scoped reads back as an authorization
-    // change: it drops every live /events socket holding that key and writes an audit row saying
-    // the scope moved when it did not.
-    if (sameSessionScope(editSessions, editingKey.allowedSessions ?? [])) {
-      setEditingKey(null);
-      return;
-    }
+  const openEdit = (apiKey: ApiKey) => {
+    setEditKey({ id: apiKey.id, name: apiKey.name, role: apiKey.role, allowedSessions: apiKey.allowedSessions ?? [] });
+  };
+
+  const toggleEditSession = (sessionId: string) => {
+    setEditKey(prev =>
+      prev
+        ? {
+            ...prev,
+            allowedSessions: prev.allowedSessions.includes(sessionId)
+              ? prev.allowedSessions.filter(id => id !== sessionId)
+              : [...prev.allowedSessions, sessionId],
+          }
+        : prev,
+    );
+  };
+
+  const handleEdit = async () => {
+    if (!editKey) return;
     try {
       await updateMutation.mutateAsync({
-        id: editingKey.id,
-        data: { allowedSessions: editSessions },
+        id: editKey.id,
+        data: {
+          name: editKey.name,
+          role: editKey.role as ApiKey['role'],
+          allowedSessions: editKey.allowedSessions,
+        },
       });
-      setEditingKey(null);
+      setEditKey(null);
     } catch (err) {
-      console.error('Failed to update sessions:', err);
-      toast.error(t('apiKeys.sessions.editTitle'), err instanceof Error ? err.message : t('common.unknownError'));
+      console.error('Failed to update:', err);
+      toast.error(t('apiKeys.actions.edit'), err instanceof Error ? err.message : t('common.unknownError'));
     }
   };
 
@@ -216,14 +228,16 @@ export function ApiKeys() {
           id: 'sessions',
           header: () => t('apiKeys.columns.sessions'),
           cell: info => {
-            const names = sessionScopeNames(info.getValue(), sessions);
-            if (!names) {
-              return <span className="sessions-cell all">{t('apiKeys.sessions.all')}</span>;
+            const allowed = info.getValue();
+            if (!allowed || allowed.length === 0) {
+              return <span className="permission-badge sessions-badge all">{t('apiKeys.allSessions')}</span>;
             }
-            if (names.length <= 2) {
-              return <span className="sessions-cell">{names.join(', ')}</span>;
-            }
-            return <span className="sessions-cell">{t('apiKeys.sessions.restricted', { count: names.length })}</span>;
+            const names = allowed.map(id => sessions.find(s => s.id === id)?.name ?? id);
+            return (
+              <span className="permission-badge sessions-badge scoped" title={names.join(', ')}>
+                {t('apiKeys.sessionsCount', { count: allowed.length })}
+              </span>
+            );
           },
         }),
         columnHelper.accessor('isActive', {
@@ -252,15 +266,9 @@ export function ApiKeys() {
               <span className="actions-cell">
                 {/* No per-row copy: the full key only exists once (post-creation modal); the row
                     only has the prefix, so a copy button here could only copy a useless fragment. */}
-                {canScopeSessions(apiKey.role) && apiKey.isActive && (
-                  <button
-                    className="icon-btn"
-                    onClick={() => openEditSessions(apiKey)}
-                    title={t('apiKeys.actions.editSessions')}
-                  >
-                    <Pencil size={16} />
-                  </button>
-                )}
+                <button className="icon-btn" onClick={() => openEdit(apiKey)} title={t('apiKeys.actions.edit')}>
+                  <Pencil size={16} />
+                </button>
                 {apiKey.isActive && (
                   <button
                     className="icon-btn"
@@ -282,7 +290,7 @@ export function ApiKeys() {
           },
         }),
       ]),
-    [visibleKeys, t, sessions],
+    [visibleKeys, sessions, t],
   );
 
   const table = useTable({
@@ -327,13 +335,16 @@ export function ApiKeys() {
       {showModal && (
         <Modal
           open
-          onClose={closeCreateModal}
+          onClose={() => {
+            setShowModal(false);
+            setCreatedKey(null);
+          }}
           title={createdKey ? t('apiKeys.createdTitle') : t('apiKeys.modalTitle')}
           closeLabel={t('common.close')}
           footer={
             !createdKey ? (
               <>
-                <button className="btn-secondary" onClick={closeCreateModal}>
+                <button className="btn-secondary" onClick={() => setShowModal(false)}>
                   {t('common.cancel')}
                 </button>
                 <button
@@ -378,66 +389,98 @@ export function ApiKeys() {
                 onChange={e => setNewKey({ ...newKey, name: e.target.value })}
               />
               <label htmlFor="ak-2">{t('common.role')}</label>
-              <select
-                id="ak-2"
-                value={newKey.role}
-                onChange={e =>
-                  setNewKey({
-                    ...newKey,
-                    role: e.target.value,
-                    allowedSessions: canScopeSessions(e.target.value) ? newKey.allowedSessions : [],
-                  })
-                }
-              >
+              <select id="ak-2" value={newKey.role} onChange={e => setNewKey({ ...newKey, role: e.target.value })}>
                 {roleNames.map(r => (
                   <option key={r} value={r}>
                     {t(`apiKeys.roles.${r}`)}
                   </option>
                 ))}
               </select>
-              {canScopeSessions(newKey.role) && (
-                <SessionScopePicker
-                  sessions={sessions}
-                  selectedIds={newKey.allowedSessions}
-                  onChange={ids => setNewKey({ ...newKey, allowedSessions: ids })}
-                  disabled={createMutation.isPending}
-                />
+              <label>{t('apiKeys.sessionsLabel')}</label>
+              <p className="sessions-hint">{t('apiKeys.sessionsHint')}</p>
+              {sessions.length === 0 ? (
+                <p className="sessions-hint">{t('apiKeys.noSessionsYet')}</p>
+              ) : (
+                <div className="session-tags">
+                  {sessions.map(s => {
+                    const isSelected = newKey.allowedSessions.includes(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`session-tag ${isSelected ? 'selected' : ''}`}
+                        onClick={() => toggleNewSession(s.id)}
+                      >
+                        {isSelected && <Check size={12} className="tag-check-icon" />}
+                        {s.name}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </>
           )}
         </Modal>
       )}
 
-      {editingKey && (
+      {editKey && (
         <Modal
           open
-          onClose={() => setEditingKey(null)}
-          title={t('apiKeys.sessions.editTitle')}
+          onClose={() => setEditKey(null)}
+          title={t('apiKeys.editTitle')}
           closeLabel={t('common.close')}
           footer={
             <>
-              <button className="btn-secondary" onClick={() => setEditingKey(null)}>
+              <button className="btn-secondary" onClick={() => setEditKey(null)}>
                 {t('common.cancel')}
               </button>
-              <button
-                className="btn-primary"
-                onClick={() => void handleSaveSessions()}
-                disabled={updateMutation.isPending}
-              >
-                {updateMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : t('apiKeys.sessions.save')}
+              <button className="btn-primary" onClick={handleEdit} disabled={updateMutation.isPending || !editKey.name}>
+                {updateMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : t('apiKeys.saveChanges')}
               </button>
             </>
           }
         >
-          <p className="session-scope-edit-name">
-            <strong>{editingKey.name}</strong>
-          </p>
-          <SessionScopePicker
-            sessions={sessions}
-            selectedIds={editSessions}
-            onChange={setEditSessions}
-            disabled={updateMutation.isPending}
+          <label htmlFor="ak-edit-1">{t('common.name')}</label>
+          <input
+            id="ak-edit-1"
+            type="text"
+            value={editKey.name}
+            onChange={e => setEditKey(prev => (prev ? { ...prev, name: e.target.value } : prev))}
           />
+          <label htmlFor="ak-edit-2">{t('common.role')}</label>
+          <select
+            id="ak-edit-2"
+            value={editKey.role}
+            onChange={e => setEditKey(prev => (prev ? { ...prev, role: e.target.value } : prev))}
+          >
+            {roleNames.map(r => (
+              <option key={r} value={r}>
+                {t(`apiKeys.roles.${r}`)}
+              </option>
+            ))}
+          </select>
+          <label>{t('apiKeys.sessionsLabel')}</label>
+          <p className="sessions-hint">{t('apiKeys.sessionsHint')}</p>
+          {sessions.length === 0 ? (
+            <p className="sessions-hint">{t('apiKeys.noSessionsYet')}</p>
+          ) : (
+            <div className="session-tags">
+              {sessions.map(s => {
+                const isSelected = editKey.allowedSessions.includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`session-tag ${isSelected ? 'selected' : ''}`}
+                    onClick={() => toggleEditSession(s.id)}
+                  >
+                    {isSelected && <Check size={12} className="tag-check-icon" />}
+                    {s.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </Modal>
       )}
 

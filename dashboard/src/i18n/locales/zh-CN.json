@@ -43,7 +43,8 @@
     "refresh": "刷新",
     "errorGeneric": "发生错误",
     "unknownError": "未知错误",
-    "retry": "重试"
+    "retry": "重试",
+    "copy": "复制"
   },
   "theme": {
     "light": "浅色",
@@ -186,8 +187,86 @@
     "connectionError": "无法连接到服务器。请重试。",
     "help": "需要帮助？",
     "viewDocs": "查看文档",
-    "footer": "由 Yudhi Armyndharis 和 OpenWA 社区用 ❤️ 打造",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "没有 API 密钥？申请一个",
+    "forgotApiKey": "忘记了 API 密钥？找回它",
+    "version": "v{{version}} · {{date}}",
+    "email": "邮箱",
+    "emailPlaceholder": "you@example.com",
+    "password": "密码",
+    "passwordPlaceholder": "请输入密码",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "credentialsRequired": "请输入邮箱和密码",
+    "signIn": "登录",
+    "signingIn": "正在登录...",
+    "forgotPassword": "忘记密码或首次登录？"
+  },
+  "requestApiKey": {
+    "title": "申请 API 密钥",
+    "subtitle": "输入您的姓名和工作邮箱 — 我们会发送验证链接以签发密钥。",
+    "corporateEmailHint": "请使用您的公司/企业邮箱地址。来自个人或未识别域名的申请将不会收到密钥。",
+    "nameLabel": "姓名",
+    "namePlaceholder": "例如：Budi Santoso",
+    "emailLabel": "工作邮箱",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "姓名和邮箱为必填项",
+    "submit": "发送验证邮件",
+    "submitting": "发送中...",
+    "submittedTitle": "请查收邮件",
+    "submittedBody": "如果 {{email}} 符合条件，验证链接即将发送。点击链接即可获取您的 API 密钥。",
+    "lostKeyInstead": "已经有密钥但忘记了？改为找回密钥",
+    "backToLogin": "返回登录"
+  },
+  "verifyApiKey": {
+    "verifying": "正在验证链接...",
+    "successTitle": "您的 API 密钥已就绪",
+    "successBody": "请立即复制 — 之后将不再显示。",
+    "errorTitle": "验证失败",
+    "missingToken": "此链接缺少验证令牌。"
+  },
+  "forgotApiKey": {
+    "title": "找回您的 API 密钥",
+    "subtitle": "输入您的姓名和密钥注册所用的工作邮箱 — 我们会发送验证链接以签发替换密钥。",
+    "corporateEmailHint": "请使用您的公司/企业邮箱地址。来自个人或未识别域名的申请将不会收到密钥。",
+    "nameLabel": "姓名",
+    "namePlaceholder": "例如：Budi Santoso",
+    "emailLabel": "工作邮箱",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "姓名和邮箱为必填项",
+    "submit": "发送找回邮件",
+    "submitting": "发送中...",
+    "submittedTitle": "请查收邮件",
+    "submittedBody": "如果 {{email}} 已注册密钥，找回链接即将发送。点击链接后，旧密钥会立即停用并签发新密钥。",
+    "requestNewInstead": "从未申请过密钥？改为申请新密钥"
+  },
+  "recoverApiKey": {
+    "successTitle": "您的 API 密钥已找回",
+    "successBodyRevoked_one": "您之前的密钥已停用。请立即复制新密钥 — 之后将不再显示。",
+    "successBodyRevoked_other": "您之前的 {{count}} 个密钥已停用。请立即复制新密钥 — 之后将不再显示。",
+    "successBodyNoneRevoked": "请立即复制 — 之后将不再显示。"
+  },
+  "forgotPassword": {
+    "title": "设置或重置密码",
+    "subtitle": "输入您的账户邮箱，我们将发送设置新密码的链接。",
+    "emailRequired": "请输入邮箱",
+    "submit": "发送链接",
+    "submitting": "正在发送...",
+    "submittedTitle": "请查收邮件",
+    "submittedBody": "如果 {{email}} 拥有控制台账户，设置密码的链接已发出。",
+    "backToLogin": "返回登录"
+  },
+  "resetPassword": {
+    "title": "设置新密码",
+    "subtitle": "请选择至少 {{min}} 个字符的密码。",
+    "newPassword": "新密码",
+    "confirmPassword": "确认新密码",
+    "tooShort": "密码至少需要 {{min}} 个字符",
+    "mismatch": "两次输入的密码不一致",
+    "submit": "保存密码",
+    "submitting": "正在保存...",
+    "doneTitle": "密码已保存",
+    "doneBody": "现在可以使用新密码登录。",
+    "missingToken": "此链接缺少令牌，请在登录页面重新申请。"
   },
   "dashboard": {
     "title": "仪表盘",
@@ -575,19 +654,16 @@
       "copy": "复制",
       "revoke": "撤销",
       "delete": "删除",
-      "editSessions": "编辑会话"
+      "edit": "编辑"
     },
-    "sessions": {
-      "label": "会话访问",
-      "hint": "选择此密钥可以使用的会话。",
-      "all": "全部会话",
-      "empty": "暂无会话。创建会话后，此密钥将可以访问全部会话。",
-      "restricted": "已选 {{count}} 个",
-      "editTitle": "编辑会话访问",
-      "save": "保存",
-      "choose": "选择会话",
-      "leaveAll": "保留为全部会话"
-    }
+    "sessionsLabel": "会话",
+    "sessionsHint": "留空以允许访问所有会话",
+    "noSessionsYet": "暂无会话",
+    "allSessions": "所有会话",
+    "sessionsCount": "{{count}} 个会话",
+    "sessionsCount_other": "{{count}} 个会话",
+    "editTitle": "编辑 API 密钥",
+    "saveChanges": "保存更改"
   },
   "logs": {
     "title": "审计日志",

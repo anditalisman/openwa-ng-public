@@ -169,7 +169,12 @@ export class WebhookService implements OnModuleInit, OnModuleDestroy {
 
   async findAll(allowedSessions?: string[] | null, opts: ListOptions = {}): Promise<Webhook[]> {
     // A session-restricted key only sees its own sessions' webhooks; an unrestricted key
-    // (null/empty allowlist, e.g. ADMIN) sees all — mirroring the ApiKeyGuard allowedSessions model.
+    // (allowedSessions null/undefined, e.g. ADMIN) sees all — mirroring the ApiKeyGuard
+    // allowedSessions model. An explicit `[]` (a non-admin unscoped key with no sessions of its
+    // own) is NOT the same as null: it must see nothing, so it short-circuits before the query.
+    if (allowedSessions != null && allowedSessions.length === 0) {
+      return [];
+    }
     const { limit, offset } = resolveListWindow(opts.limit, opts.offset);
     // `id` tiebreaks the second-resolution `createdAt` so a paged walk has a total order.
     const options: FindManyOptions<Webhook> = {

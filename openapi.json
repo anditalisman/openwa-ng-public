@@ -17,6 +17,16 @@
                 "api_key_revoked",
                 "api_key_deleted",
                 "api_key_auth_failed",
+                "api_key_self_service_requested",
+                "api_key_self_service_issued",
+                "api_key_self_service_recovery_requested",
+                "api_key_self_service_recovered",
+                "api_key_self_service_recaptcha_failed",
+                "dashboard_login_succeeded",
+                "dashboard_login_failed",
+                "dashboard_logout",
+                "dashboard_password_reset_requested",
+                "dashboard_password_reset",
                 "rate_limit_exceeded",
                 "queue_board_mutated",
                 "session_created",
@@ -337,6 +347,330 @@
         "tags": [
           "auth"
         ]
+      }
+    },
+    "/api/auth/api-keys/self-service/recaptcha-config": {
+      "get": {
+        "operationId": "SelfServiceApiKeyController_recaptchaConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "reCAPTCHA config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecaptchaConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the self-service forms require reCAPTCHA, and the site key to render it with",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/api-keys/self-service/request": {
+      "post": {
+        "operationId": "SelfServiceApiKeyController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSelfServiceApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestSelfServiceApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "reCAPTCHA verification failed (only when RECAPTCHA_ENABLED=true on this instance)"
+          },
+          "503": {
+            "description": "Self-service API key requests are disabled on this instance, or the verification email could not be sent"
+          }
+        },
+        "summary": "Request a self-service API key (sends a verification email)",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/api-keys/self-service/verify": {
+      "post": {
+        "operationId": "SelfServiceApiKeyController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifySelfServiceApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The issued API key (shown once)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifySelfServiceApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown verification token"
+          },
+          "410": {
+            "description": "Token already used or expired"
+          },
+          "503": {
+            "description": "Self-service API key requests are disabled on this instance"
+          }
+        },
+        "summary": "Verify a self-service request and issue the API key (single use)",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/api-keys/self-service/forgot": {
+      "post": {
+        "operationId": "SelfServiceApiKeyController_forgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSelfServiceApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestSelfServiceApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "reCAPTCHA verification failed (only when RECAPTCHA_ENABLED=true on this instance)"
+          },
+          "503": {
+            "description": "Self-service API key requests are disabled on this instance, or the verification email could not be sent"
+          }
+        },
+        "summary": "Request recovery of a lost self-service API key (sends a verification email)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/api-keys/self-service/forgot/verify": {
+      "post": {
+        "operationId": "SelfServiceApiKeyController_forgotVerify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifySelfServiceApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The replacement API key (shown once)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyForgotApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown verification token"
+          },
+          "410": {
+            "description": "Token already used or expired"
+          },
+          "503": {
+            "description": "Self-service API key requests are disabled on this instance"
+          }
+        },
+        "summary": "Verify a recovery request: revoke the old key(s) for this email and issue a replacement (single use)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/dashboard/login": {
+      "post": {
+        "operationId": "DashboardAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLoginResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "reCAPTCHA verification failed (only when RECAPTCHA_ENABLED=true)"
+          },
+          "401": {
+            "description": "Wrong email or password, or the account is temporarily locked"
+          }
+        },
+        "summary": "Sign in to the dashboard with email and password",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/dashboard/logout": {
+      "post": {
+        "operationId": "DashboardAuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Logged out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLogoutResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End the dashboard login behind the calling key",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/dashboard/forgot-password": {
+      "post": {
+        "operationId": "DashboardAuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSubmittedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "reCAPTCHA verification failed (only when RECAPTCHA_ENABLED=true)"
+          },
+          "503": {
+            "description": "The email could not be sent"
+          }
+        },
+        "summary": "Email a single-use link to set or reset the dashboard password",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/dashboard/reset-password": {
+      "post": {
+        "operationId": "DashboardAuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSubmittedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Password too short or too long"
+          },
+          "404": {
+            "description": "Unknown link"
+          },
+          "410": {
+            "description": "Link already used or expired"
+          }
+        },
+        "summary": "Set a new dashboard password from an emailed link (single use)",
+        "tags": [
+          "auth"
+        ],
+        "security": []
       }
     },
     "/api/sessions": {
@@ -1017,7 +1351,10 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "501": {
-            "description": "Not supported by the active engine: whatsapp-web.js reaches a WhatsApp Web internal that no longer exists, so group creation is Baileys-only."
+            "description": "On whatsapp-web.js, answered when the WhatsApp Web build the session runs has no job to create a group with. Nothing was asked of WhatsApp."
+          },
+          "503": {
+            "description": "On whatsapp-web.js, the page's New group bundle failed to load or stayed pending for ten seconds. Nothing was asked of WhatsApp, so retry after a pause. A timed-out create is not answered 503, because the group may exist."
           }
         },
         "summary": "Create a new group",
@@ -4685,7 +5022,7 @@
             "name": "number",
             "required": true,
             "in": "path",
-            "description": "Phone number to check (e.g., 628123456789)",
+            "description": "Phone number to check, international format, e.g. 628123456789 (no leading 0, no +, no spaces)",
             "schema": {
               "type": "string"
             }
@@ -4701,6 +5038,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The number isn't in international format (e.g. a national-format number starting with 0), or whatsapp-web.js could not resolve it for a reason other than a dead session."
           },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
@@ -4840,6 +5180,9 @@
               }
             }
           },
+          "400": {
+            "description": "Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for."
+          },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
@@ -4884,6 +5227,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for."
           },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
@@ -5038,7 +5384,7 @@
             }
           },
           "400": {
-            "description": "Invalid or expired invite code, or session is not started"
+            "description": "Invalid or expired invite code, session is not started, or the group needs an admin to approve new members (a request to join was sent)"
           },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
@@ -5972,7 +6318,7 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "503": {
-            "description": "WhatsApp did not answer the invite-code query — retry shortly"
+            "description": "WhatsApp did not answer the invite-code query — retry shortly. On whatsapp-web.js also when WhatsApp rate-limited it or the page's invite link bundle did not load; nothing was changed."
           }
         },
         "summary": "Get group invite code/link",
@@ -6022,7 +6368,7 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "503": {
-            "description": "WhatsApp did not answer the invite-code query — retry shortly"
+            "description": "WhatsApp did not answer the invite-code query — retry shortly. On whatsapp-web.js also when WhatsApp rate-limited it or the page's invite link bundle did not load; nothing was changed."
           }
         },
         "summary": "Revoke group invite code and generate new one",
@@ -10006,10 +10352,245 @@
               "viewer"
             ],
             "description": "The key's role; present only when valid."
+          },
+          "dashboardSession": {
+            "type": "boolean",
+            "description": "Whether the key was minted by a dashboard email/password login. The dashboard refuses any key where this is not true, so an integration API key cannot be used to sign in to it."
+          },
+          "email": {
+            "type": "string",
+            "description": "The signed-in email; present only for a dashboard login key."
           }
         },
         "required": [
           "valid"
+        ]
+      },
+      "RecaptchaConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the self-service forms require a reCAPTCHA token"
+          },
+          "siteKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The public site key to render the widget with, or null while disabled"
+          }
+        },
+        "required": [
+          "enabled",
+          "siteKey"
+        ]
+      },
+      "RequestSelfServiceApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Friendly name for the API key that will be issued once the email is verified",
+            "example": "Budi — Notifikasi Tagihan"
+          },
+          "email": {
+            "type": "string",
+            "description": "Work email. Must match one of the domains the operator allow-listed for self-service.",
+            "example": "budi@example.com"
+          },
+          "recaptchaToken": {
+            "type": "string",
+            "description": "Google reCAPTCHA v3 token from the widget. Required (and verified server-side) only when RECAPTCHA_ENABLED=true on this instance; ignored otherwise."
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "RequestSelfServiceApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "submitted": {
+            "type": "boolean",
+            "description": "Always true when the request was accepted for processing. Deliberately identical whether or not the email domain is allow-listed / already has a pending request, so the endpoint cannot be used to enumerate which domains or addresses are configured."
+          }
+        },
+        "required": [
+          "submitted"
+        ]
+      },
+      "VerifySelfServiceApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the verification link"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "VerifySelfServiceApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Full API key — shown only this once"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "apiKey",
+          "role"
+        ]
+      },
+      "VerifyForgotApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Full API key — shown only this once"
+          },
+          "role": {
+            "type": "string"
+          },
+          "revokedCount": {
+            "type": "number",
+            "description": "How many previously active self-service keys for this email were revoked"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "apiKey",
+          "role",
+          "revokedCount"
+        ]
+      },
+      "DashboardLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string"
+          },
+          "recaptchaToken": {
+            "type": "string",
+            "description": "Google reCAPTCHA v3 token from the widget. Required (and verified server-side) only when RECAPTCHA_ENABLED=true on this instance; ignored otherwise."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "DashboardLoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "description": "Short-lived API key for this dashboard login. Sent as X-API-Key."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When this login ends and the key stops working"
+          }
+        },
+        "required": [
+          "apiKey",
+          "role",
+          "email",
+          "expiresAt"
+        ]
+      },
+      "DashboardLogoutResponseDto": {
+        "type": "object",
+        "properties": {
+          "loggedOut": {
+            "type": "boolean",
+            "description": "Whether the presented key was a dashboard login that has now ended"
+          }
+        },
+        "required": [
+          "loggedOut"
+        ]
+      },
+      "DashboardForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@example.com"
+          },
+          "recaptchaToken": {
+            "type": "string",
+            "description": "Google reCAPTCHA v3 token from the widget. Required (and verified server-side) only when RECAPTCHA_ENABLED=true on this instance; ignored otherwise."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "DashboardSubmittedResponseDto": {
+        "type": "object",
+        "properties": {
+          "submitted": {
+            "type": "boolean",
+            "description": "Always true once accepted — identical whether or not the email has an account."
+          }
+        },
+        "required": [
+          "submitted"
+        ]
+      },
+      "DashboardResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the emailed link"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "password"
         ]
       },
       "CreateSessionDto": {

@@ -43,7 +43,8 @@
     "refresh": "تحديث",
     "errorGeneric": "حدث خطأ",
     "unknownError": "خطأ غير معروف",
-    "retry": "إعادة المحاولة"
+    "retry": "إعادة المحاولة",
+    "copy": "نسخ"
   },
   "theme": {
     "light": "فاتح",
@@ -197,8 +198,90 @@
     "connectionError": "تعذّر الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
     "help": "هل تحتاج مساعدة؟",
     "viewDocs": "عرض التوثيق",
-    "footer": "صُنع بـ ❤️ بواسطة Yudhi Armyndharis ومجتمع OpenWA",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "ليس لديك مفتاح API؟ اطلب واحدًا",
+    "forgotApiKey": "فقدت مفتاح API؟ استرجعه",
+    "version": "v{{version}} · {{date}}",
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "you@example.com",
+    "password": "كلمة المرور",
+    "passwordPlaceholder": "أدخل كلمة المرور",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "credentialsRequired": "البريد الإلكتروني وكلمة المرور مطلوبان",
+    "signIn": "تسجيل الدخول",
+    "signingIn": "جارٍ تسجيل الدخول...",
+    "forgotPassword": "هل نسيت كلمة المرور أو تسجّل الدخول لأول مرة؟"
+  },
+  "requestApiKey": {
+    "title": "طلب مفتاح API",
+    "subtitle": "أدخل اسمك وبريدك الإلكتروني للعمل — سنرسل رابط تحقق لإصدار مفتاحك.",
+    "corporateEmailHint": "استخدم عنوان بريدك الإلكتروني المؤسسي/الخاص بالشركة. الطلبات من نطاقات شخصية أو غير معروفة لن تتلقى مفتاحًا.",
+    "nameLabel": "اسمك",
+    "namePlaceholder": "مثال: Budi Santoso",
+    "emailLabel": "البريد الإلكتروني للعمل",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "الاسم والبريد الإلكتروني مطلوبان",
+    "submit": "إرسال بريد التحقق",
+    "submitting": "جارٍ الإرسال...",
+    "submittedTitle": "تحقق من بريدك الإلكتروني",
+    "submittedBody": "إذا كان {{email}} مؤهلاً، فسيتم إرسال رابط تحقق. انقر عليه لتلقي مفتاح API الخاص بك.",
+    "lostKeyInstead": "لديك مفتاح بالفعل لكن فقدته؟ استرجعه بدلاً من ذلك",
+    "backToLogin": "العودة إلى تسجيل الدخول"
+  },
+  "verifyApiKey": {
+    "verifying": "جارٍ التحقق من الرابط...",
+    "successTitle": "مفتاح API الخاص بك جاهز",
+    "successBody": "انسخه الآن — لن يتم عرضه مرة أخرى.",
+    "errorTitle": "فشل التحقق",
+    "missingToken": "هذا الرابط يفتقد رمز التحقق."
+  },
+  "forgotApiKey": {
+    "title": "استرجاع مفتاح API الخاص بك",
+    "subtitle": "أدخل اسمك والبريد الإلكتروني للعمل المسجّل به مفتاحك — سنرسل رابط تحقق لإصدار مفتاح بديل.",
+    "corporateEmailHint": "استخدم عنوان بريدك الإلكتروني المؤسسي/الخاص بالشركة. الطلبات من نطاقات شخصية أو غير معروفة لن تتلقى مفتاحًا.",
+    "nameLabel": "اسمك",
+    "namePlaceholder": "مثال: Budi Santoso",
+    "emailLabel": "البريد الإلكتروني للعمل",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "الاسم والبريد الإلكتروني مطلوبان",
+    "submit": "إرسال بريد الاسترجاع",
+    "submitting": "جارٍ الإرسال...",
+    "submittedTitle": "تحقق من بريدك الإلكتروني",
+    "submittedBody": "إذا كان لدى {{email}} مفتاح مسجّل، فسيتم إرسال رابط استرجاع. سيؤدي النقر عليه إلى تعطيل المفتاح القديم وإصدار مفتاح جديد.",
+    "requestNewInstead": "لم تطلب مفتاحًا من قبل؟ اطلب واحدًا بدلاً من ذلك"
+  },
+  "recoverApiKey": {
+    "successTitle": "تم استرجاع مفتاح API الخاص بك",
+    "successBodyRevoked_zero": "تم تعطيل مفاتيحك السابقة. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyRevoked_one": "تم تعطيل مفتاحك السابق. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyRevoked_two": "تم تعطيل مفتاحيك السابقين. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyRevoked_few": "تم تعطيل {{count}} مفاتيح سابقة. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyRevoked_many": "تم تعطيل {{count}} مفتاحًا سابقًا. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyRevoked_other": "تم تعطيل {{count}} مفتاح سابق. انسخ المفتاح الجديد الآن — لن يتم عرضه مرة أخرى.",
+    "successBodyNoneRevoked": "انسخه الآن — لن يتم عرضه مرة أخرى."
+  },
+  "forgotPassword": {
+    "title": "تعيين كلمة المرور أو إعادة تعيينها",
+    "subtitle": "أدخل البريد الإلكتروني لحسابك وسنرسل رابطًا لتعيين كلمة مرور جديدة.",
+    "emailRequired": "البريد الإلكتروني مطلوب",
+    "submit": "إرسال الرابط",
+    "submitting": "جارٍ الإرسال...",
+    "submittedTitle": "تحقّق من بريدك الإلكتروني",
+    "submittedBody": "إذا كان لدى {{email}} حساب في لوحة التحكم، فإن رابط تعيين كلمة المرور في الطريق.",
+    "backToLogin": "العودة إلى تسجيل الدخول"
+  },
+  "resetPassword": {
+    "title": "تعيين كلمة مرور جديدة",
+    "subtitle": "اختر كلمة مرور لا تقل عن {{min}} حرفًا.",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور الجديدة",
+    "tooShort": "يجب ألا تقل كلمة المرور عن {{min}} حرفًا",
+    "mismatch": "كلمتا المرور غير متطابقتين",
+    "submit": "حفظ كلمة المرور",
+    "submitting": "جارٍ الحفظ...",
+    "doneTitle": "تم حفظ كلمة المرور",
+    "doneBody": "يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",
+    "missingToken": "هذا الرابط لا يحتوي على الرمز. اطلب رابطًا جديدًا من صفحة تسجيل الدخول."
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -590,19 +673,20 @@
       "copy": "نسخ",
       "revoke": "إلغاء",
       "delete": "حذف",
-      "editSessions": "تعديل الجلسات"
+      "edit": "تعديل"
     },
-    "sessions": {
-      "label": "الوصول إلى الجلسات",
-      "hint": "اختر الجلسات التي يمكن لهذا المفتاح استخدامها.",
-      "all": "كل الجلسات",
-      "empty": "لا توجد جلسات بعد. سيتمكن هذا المفتاح من الوصول إلى كل الجلسات عند إنشائها.",
-      "restricted": "{{count}} محددة",
-      "editTitle": "تعديل الوصول إلى الجلسات",
-      "save": "حفظ",
-      "choose": "اختيار الجلسات",
-      "leaveAll": "تركها لجميع الجلسات"
-    }
+    "sessionsLabel": "الجلسات",
+    "sessionsHint": "اتركه فارغًا للسماح بالوصول إلى جميع الجلسات",
+    "noSessionsYet": "لا توجد جلسات بعد",
+    "allSessions": "جميع الجلسات",
+    "sessionsCount": "{{count}} جلسة",
+    "sessionsCount_other": "{{count}} جلسة",
+    "sessionsCount_two": "جلستان",
+    "sessionsCount_few": "{{count}} جلسات",
+    "sessionsCount_many": "{{count}} جلسة",
+    "sessionsCount_zero": "بدون جلسات",
+    "editTitle": "تعديل مفتاح API",
+    "saveChanges": "حفظ التغييرات"
   },
   "logs": {
     "title": "سجلات التدقيق",

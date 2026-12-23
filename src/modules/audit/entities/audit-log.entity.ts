@@ -8,6 +8,23 @@ export enum AuditAction {
   API_KEY_REVOKED = 'api_key_revoked',
   API_KEY_DELETED = 'api_key_deleted',
   API_KEY_AUTH_FAILED = 'api_key_auth_failed',
+  // Self-service key issuance (no admin in the loop — gated by email-domain allow-list + a
+  // single-use verification link instead).
+  API_KEY_SELF_SERVICE_REQUESTED = 'api_key_self_service_requested',
+  API_KEY_SELF_SERVICE_ISSUED = 'api_key_self_service_issued',
+  // "Forgot key" recovery: same allow-list + single-use-link gating, but verification also revokes
+  // whatever active self-service key(s) the email already owned before issuing the replacement.
+  API_KEY_SELF_SERVICE_RECOVERY_REQUESTED = 'api_key_self_service_recovery_requested',
+  API_KEY_SELF_SERVICE_RECOVERED = 'api_key_self_service_recovered',
+  // reCAPTCHA rejected the request/forgot submission (missing token, Google reported failure, or a
+  // v3 score below RECAPTCHA_MIN_SCORE) — only ever emitted while RECAPTCHA_ENABLED=true.
+  API_KEY_SELF_SERVICE_RECAPTCHA_FAILED = 'api_key_self_service_recaptcha_failed',
+  // Dashboard email/password sign-in (DashboardAuthController).
+  DASHBOARD_LOGIN_SUCCEEDED = 'dashboard_login_succeeded',
+  DASHBOARD_LOGIN_FAILED = 'dashboard_login_failed',
+  DASHBOARD_LOGOUT = 'dashboard_logout',
+  DASHBOARD_PASSWORD_RESET_REQUESTED = 'dashboard_password_reset_requested',
+  DASHBOARD_PASSWORD_RESET = 'dashboard_password_reset',
 
   // Rate-limit enforcement (sampled: at most one row per subject+kind per minute — see
   // EventsGateway — so enforcing a limit never becomes an audit-write flood of its own).

@@ -12,7 +12,7 @@ import { MAX_TIMER_MS } from '../../config/configuration';
 import { resolveWebVersionPin } from '../wa-web-version';
 import { resolveAuthTimeoutMs, resolveEngineInitTimeoutMs } from '../engine-init-timeout';
 import { killOrphanedChromiumProcesses, removeStaleSingletonFiles } from './chromium-profile-hygiene';
-import { isSupportedProxyUrl, buildProxyLaunchConfig } from './wwebjs-proxy';
+import { isSupportedProxyUrl, buildProxyLaunchConfig, bypassServiceWorkerOnLaunch } from './wwebjs-proxy';
 import { BACKPORT_MISSING_MESSAGE, isBackportMissing } from './wwebjs-backport-check';
 import { unappliedPatches, unappliedPatchesMessage } from './engine-patch-status';
 import { type WhatsAppWebJsConfig } from './whatsapp-web-js.adapter';
@@ -36,11 +36,27 @@ export function isExecutionContextDestroyedError(reason: string): boolean {
  * stale-profile advisory classifier: the advisory names a remedy (delete the profile) that is wrong
  * for the window.require shape (see src/config/process-error-monitor.ts) — this predicate only
  * decides whether one in-place retry is worth it, both shapes being transient when a reload caused
- * them. whatsapp-web.js registers its own re-inject handler only AFTER the first inject succeeds
- * (Client.js:502 vs :504), so a navigation landing during it is caught by nothing upstream (#1081).
+ * them. Since 1.34.8 whatsapp-web.js registers its re-inject handler before the first inject, and a navigation
+ * that lands while that inject waits for the page to boot is taken over by the handler (see followInjects).
+ * One that lands on a later step still rejects the evaluate it interrupted, before the handler has started
+ * the inject that would take over, so the launch rejects with one of these shapes as it always did (#1081).
  */
 function isNavigationShapedInitRejection(reason: string): boolean {
   return isExecutionContextDestroyedError(reason) || /window\.require is not a function/i.test(reason);
+}
+
+/** What whatsapp-web.js throws, as a bare string, when its wait for WhatsApp Web to boot runs out of authTimeoutMs. */
+const INJECT_AUTH_TIMEOUT = 'auth timeout';
+
+/**
+ * A launch failure as the rest of the gateway reads it. 1.34.8 bounds its wait for WhatsApp Web's socket to
+ * leave OPENING by authTimeoutMs, as it does its wait for the page to boot. The boot wait throws the library's
+ * own 'auth timeout'; the socket wait lets Puppeteer's TimeoutError through, which nothing recognised: the
+ * start answered a bare 500 and the proxy advice was left out. Both are the auth budget running out, so the
+ * second is reported as the first.
+ */
+function launchFailure(error: unknown): unknown {
+  return error instanceof Error && /^Waiting failed: \d+ms exceeded$/.test(error.message) ? INJECT_AUTH_TIMEOUT : error;
 }
 
 // A post-READY page navigation (WhatsApp Web's ~5-minute first reload on a fresh pairing, a
@@ -61,6 +77,15 @@ export const NAVIGATION_REINJECT_GRACE_MS = 60_000;
 // watchdog forever and leave a zombie session READY that only ever answers 409. Past this cap the
 // probe reports the truth again and the watchdog takes over.
 export const NAVIGATION_EPISODE_CAP_MS = 3 * NAVIGATION_REINJECT_GRACE_MS;
+
+/**
+ * Whether the patched whatsapp-web.js client says the page it has loaded has no event listeners attached yet
+ * (scripts/patch-wwebjs-ready-sync.js): false from the start of a (re-)inject until its attach completes. A tree
+ * without the patch has no marker (undefined) and cannot say, which keeps the legacy checks.
+ */
+function eventBridgeUnattached(client: Client): boolean {
+  return (client as Client & { eventsAttached?: boolean }).eventsAttached === false;
+}
 
 // The single in-adapter retry of a navigation-killed first inject only runs while at least this much
 // of the lifecycle's outer init deadline remains — a retry the outer race SIGKILLs mid-launch would
@@ -153,11 +178,17 @@ export class WwebjsLifecycle {
    *  re-authenticate, and neither belongs to the session any more (#982). Aliased by the adapter's
    *  `disconnectReported` accessor. */
   disconnectReported = false;
+  /** Set when this engine's page asked for a QR (whatsapp-web.js emits 'qr' only for an UNPAIRED page,
+   *  and a pairing code needs QR_READY), so it tells a fresh pairing from a restore of saved
+   *  credentials. The readiness deadline may clear credentials only for a fresh pairing. */
+  qrShown = false;
   // Navigation re-inject window (#1081): stamped by our framenavigated listener, closed by the
   // library's re-emitted 'ready' and by teardown. Timestamps, never timers — several suites pin
   // exact jest timer counts, and a timer would also outlive the single-use adapter.
   private lastMainFrameNavigationAt = 0;
   private navigationEpisodeStartedAt = 0;
+  /** Main-frame navigations seen, so a read made for one closes nothing once another has landed. */
+  private navigationCount = 0;
 
   constructor(private readonly host: WwebjsLifecycleHost) {}
 
@@ -257,8 +288,8 @@ export class WwebjsLifecycle {
           throw attemptError;
         }
         this.host.logger.warn(
-          `"${attemptReason}" killed the first inject — a page navigation landed before ` +
-            `whatsapp-web.js installed its re-inject handler. Retrying the launch once (#1081).`,
+          `"${attemptReason}" killed the first inject: a page navigation interrupted it. ` +
+            `Retrying the launch once (#1081).`,
           { sessionId: this.host.config.sessionId, action: 'init_navigation_retry' },
         );
         const cleaned = await this.resetForInitRetry();
@@ -339,11 +370,15 @@ export class WwebjsLifecycle {
       configuredProtocolTimeout <= MAX_TIMER_MS
         ? configuredProtocolTimeout
         : undefined;
+    const authStrategy = new LocalAuth({
+      clientId: this.host.config.sessionId,
+      dataPath: path.resolve(this.host.config.sessionDataPath),
+    });
+    // page.authenticate answers the proxy's login for the page only, and a service worker registered by an earlier
+    // start takes the page's requests out of its reach (#819).
+    if (proxyAuthentication) bypassServiceWorkerOnLaunch(authStrategy);
     const client = new Client({
-      authStrategy: new LocalAuth({
-        clientId: this.host.config.sessionId,
-        dataPath: path.resolve(this.host.config.sessionDataPath),
-      }),
+      authStrategy,
       puppeteer: {
         headless: this.host.config.puppeteer?.headless ?? true,
         args: puppeteerArgs,
@@ -385,11 +420,81 @@ export class WwebjsLifecycle {
     // removeStaleSingletonFiles. This runs after the orphan kill above and before this attempt's
     // browser exists, so it cannot pull the files out from under a running Chromium.
     await removeStaleSingletonFiles(this.host.config.sessionId, this.host.config.sessionDataPath, this.host.logger);
-    await client.initialize();
+    if (this.tearingDown) return;
+    const injects = this.followInjects(client);
+    try {
+      await client.initialize();
+      await injects.settled();
+    } catch (error) {
+      throw launchFailure(error);
+    } finally {
+      // A stop, delete or logout that landed mid-launch ran Client.destroy() before whatsapp-web.js
+      // assigned pupBrowser, so it closed nothing. The handle exists now: close the browser here, or
+      // it stays logged in with no owner until the process exits.
+      if (this.tearingDown || this.client !== client) {
+        await client.destroy().catch(() => undefined);
+      }
+    }
+    if (this.tearingDown || this.client !== client) return;
+    injects.launched();
     // whatsapp-web.js 1.34.x never observes the Chromium process/page it drives, so a crashed
     // browser leaves the client looking READY forever ("silent death"). Attach death listeners
     // to the puppeteer handles so a dead browser surfaces as a normal disconnect → reconnect.
     this.attachPuppeteerLifecycleListeners();
+  }
+
+  /**
+   * Follow every inject() of a client, from before its launch. whatsapp-web.js runs inject() from two places:
+   * its launch, which awaits it, and its own framenavigated listener, with nothing awaiting it.
+   *
+   * Since 1.34.8 that listener is registered before the launch's inject. A navigation that lands while the
+   * launch's inject still waits for WhatsApp Web to boot hands the work over: the listener's inject aborts the
+   * first one, which then RESOLVES, so initialize() resolves with nothing injected. When the inject that took
+   * over fails (the reloaded page never boots) no event and no error says so. The session stayed in INITIALIZING
+   * for good, with no QR and no failure, and the only trace was an unhandled rejection that named no session.
+   *
+   * So the launch awaits `settled()` after initialize(): it resolves once no inject is left running and rejects
+   * with the failure of the newest, which then fails the launch the way the first inject's own failure does.
+   * The inject initialize() awaits goes back untouched, so the launch still sees it reject. One the listener
+   * starts is caught, never an unhandled rejection: during the launch `settled()` speaks for it, and once
+   * `launched()` was called a failed one is logged.
+   */
+  private followInjects(client: Client): { settled: () => Promise<void>; launched: () => void } {
+    const target = client as unknown as { inject?: () => Promise<void> };
+    const inject = target.inject;
+    if (typeof inject !== 'function') return { settled: () => Promise.resolve(), launched: () => undefined };
+    let launching = true;
+    let newest: Promise<void> | undefined;
+    target.inject = () => {
+      const run = inject.call(client);
+      if (!launching) return run.catch((error: unknown) => this.reportFailedReinject(client, error));
+      const ofTheLaunch = newest === undefined;
+      newest = run;
+      return ofTheLaunch ? run : run.catch(() => undefined);
+    };
+    return {
+      settled: async () => {
+        // An inject a newer one aborted resolves, so only the newest tells how the launch ended.
+        for (let seen: Promise<void> | undefined; seen !== newest;) {
+          seen = newest;
+          await seen;
+        }
+      },
+      launched: () => {
+        launching = false;
+      },
+    };
+  }
+
+  private reportFailedReinject(client: Client, error: unknown): void {
+    // A teardown or an unlink navigates the page too, and the library re-injects into it while it closes or is
+    // replaced: that failure is the teardown at work, not a reloaded page heading for a recycle.
+    if (this.tearingDown || this.disconnectReported || this.client !== client) return;
+    this.host.logger.warn('whatsapp-web.js could not re-inject into the reloaded WhatsApp Web page', {
+      sessionId: this.host.config.sessionId,
+      error: error instanceof Error ? error.message : String(error),
+      action: 'page_reinject_failed',
+    });
   }
 
   /**
@@ -413,8 +518,9 @@ export class WwebjsLifecycle {
     this.qrCode = null;
     this.setStatus(EngineStatus.INITIALIZING);
     if (!failed) return true;
-    // The old client may still emit late events from persisted page bindings; 'authenticated' and
-    // 'ready' have no source-client identity fence, so silence it before the new attempt starts.
+    // The old client may still emit late events from persisted page bindings. The qr, authenticated
+    // and ready listeners fence on the source client, but disconnected, auth_failure and the domain
+    // events do not, so silence it before the new attempt starts.
     failed.removeAllListeners();
     // Bounded DIRECT destroy — never this.destroy()/forceDestroy(), both of which latch the
     // teardown flags above.
@@ -443,6 +549,10 @@ export class WwebjsLifecycle {
 
   setupEventHandlers(): void {
     if (!this.client) return;
+    // Every listener below belongs to THIS client. Stuck-auth recovery and teardown null (or replace)
+    // this.client while the old page can still flush a buffered event through its bindings, so the
+    // qr, authenticated and ready listeners fence on this identity before touching this.client.
+    const source = this.client;
 
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
     this.client.on('qr', async (qr: string) => {
@@ -453,14 +563,18 @@ export class WwebjsLifecycle {
       // finished adapter to QR_READY and publish a QR that links a phantom device. Mirrors the
       // 'authenticated' guard below; the normal first QR is unaffected (initialize() moves the status to
       // INITIALIZING before any client exists, so the latch is still clear).
-      if (this.tearingDown || this.disconnectReported || this.status === EngineStatus.FAILED || !this.client) {
+      if (
+        this.client !== source ||
+        this.tearingDown ||
+        this.disconnectReported ||
+        this.status === EngineStatus.FAILED
+      ) {
         return;
       }
-      // Capture the source client so the post-await fence can prove THIS client is still the live one.
+      this.qrShown = true;
       // qrcode.toDataURL() is an awaited macrotask: a 'disconnected' (or a teardown nulling this.client)
       // that lands during the encode leaves the pre-await guard stale. Encode to a LOCAL so the stored
       // qrCode is only touched once the fence re-proves the source client and the finished flags.
-      const sourceClient = this.client;
       try {
         const encodedQr = await qrcode.toDataURL(qr);
         // Post-await fence: the encode resolved, but the source client may have disconnected or been
@@ -470,7 +584,7 @@ export class WwebjsLifecycle {
         // (not `this.status`) so the pre-await guard's narrowing does not elide this comparison:
         // setStatus(FAILED) can run on another tick during the await.
         if (
-          this.client !== sourceClient ||
+          this.client !== source ||
           this.tearingDown ||
           this.disconnectReported ||
           this.getStatus() === EngineStatus.FAILED
@@ -492,6 +606,7 @@ export class WwebjsLifecycle {
       // replaced the engine for yet (#982). The initial status is DISCONNECTED too, so "finished" is
       // carried by the flags, never by the status alone.
       if (
+        this.client !== source ||
         this.tearingDown ||
         this.disconnectReported ||
         this.status === EngineStatus.AUTHENTICATING ||
@@ -506,11 +621,10 @@ export class WwebjsLifecycle {
     });
 
     this.client.on('ready', () => {
-      // The library re-emits 'ready' at the end of EVERY completed (re)inject pipeline — for a
-      // post-navigation re-inject this is the completion edge, and the only one it offers. Close the
-      // navigation window HERE, before the guards below: markReadyFromClientInfo early-returns while
-      // already READY, so a clear behind it would never run for the re-inject case (#1081).
-      this.clearNavigationReinjectWindow();
+      // A late 'ready' from a client that is no longer the live one (stuck-auth recovery nulled it, or
+      // teardown finished) must be dropped outright: dereferencing this.client would throw, and
+      // reading it optionally would promote a client-less adapter to READY.
+      if (this.client !== source || this.tearingDown || this.disconnectReported) return;
       // whatsapp-web.js can emit `ready` BEFORE its message listeners are attached: its post-auth
       // callback runs once per hasSynced trigger, and any run that finds `window.WWebJS` already
       // defined skips the attach and bare-emits `ready` — including while the first run's attach is
@@ -519,14 +633,21 @@ export class WwebjsLifecycle {
       // (scripts/patch-wwebjs-ready-sync.js) distinguishes the cases: `false` → ignore this emit
       // and let the attach's own completion re-emit `ready` (it always does), with the readiness
       // reconciliation as the backstop when the attach failed instead. `undefined` (unpatched
-      // tree) keeps the legacy behaviour.
-      if ((this.client as Client & { eventsAttached?: boolean }).eventsAttached === false) {
+      // tree) keeps the legacy behaviour. The same holds for a page that reloaded: the flag is false
+      // again from the start of its re-inject, so this emit says nothing about the page now loaded,
+      // and it must not close the navigation window.
+      if (eventBridgeUnattached(source)) {
         this.host.logger.warn('Ignoring premature ready: the message event bridge is not attached yet', {
           sessionId: this.host.config.sessionId,
           action: 'premature_ready_ignored',
         });
         return;
       }
+      // The library re-emits 'ready' at the end of EVERY completed (re)inject pipeline — for a
+      // post-navigation re-inject this is the completion edge, and the only one it offers. Close the
+      // navigation window HERE, before markReadyFromClientInfo, which early-returns while already
+      // READY, so a clear behind it would never run for the re-inject case (#1081).
+      this.clearNavigationReinjectWindow();
       this.markReadyFromClientInfo();
     });
 
@@ -644,7 +765,39 @@ export class WwebjsLifecycle {
         action: 'page_navigation_reinject_window',
         graced: this.isInNavigationReinjectWindow(),
       });
+      this.closeWindowOfIntactPage();
     });
+  }
+
+  /**
+   * Close the window a navigation just opened when the page came through it whole. Since 1.34.8 whatsapp-web.js
+   * re-injects only into a page that lost its helpers: after a navigation inside the document, which keeps them,
+   * it runs nothing and emits no 'ready', so the window stayed open for its whole grace, or until the watchdog's
+   * next probe, and every operation answered 409 for a page that was working. The page is asked the way the
+   * library asks it, and the window closes only for helpers with their event bridge attached. A page that
+   * reloaded has neither yet, and a read that fails, or that a newer navigation overtook, closes nothing.
+   */
+  private closeWindowOfIntactPage(): void {
+    const client = this.client;
+    const page = (client as unknown as { pupPage?: { evaluate?: (fn: () => boolean) => Promise<boolean> } } | null)
+      ?.pupPage;
+    if (!client || this.status !== EngineStatus.READY || typeof page?.evaluate !== 'function') return;
+    const navigation = ++this.navigationCount;
+    void Promise.resolve(
+      page.evaluate(() => typeof (window as unknown as { WWebJS?: unknown }).WWebJS !== 'undefined'),
+    ).then(
+      intact => {
+        if (
+          intact === true &&
+          this.client === client &&
+          this.navigationCount === navigation &&
+          !eventBridgeUnattached(client)
+        ) {
+          this.clearNavigationReinjectWindow();
+        }
+      },
+      () => undefined,
+    );
   }
 
   /**
@@ -655,7 +808,14 @@ export class WwebjsLifecycle {
    * signal wins, no double-report).
    */
   private handlePuppeteerDeath(reason: string): void {
-    if (this.tearingDown || this.status === EngineStatus.DISCONNECTED || this.status === EngineStatus.FAILED) {
+    // No client means the stuck-auth recovery (or an init retry) already let go of this browser and
+    // killed it on purpose; that recovery reports the disconnect itself once the profile is cleared.
+    if (
+      this.tearingDown ||
+      !this.client ||
+      this.status === EngineStatus.DISCONNECTED ||
+      this.status === EngineStatus.FAILED
+    ) {
       return;
     }
     this.host.clearReadyReconcile();
@@ -955,6 +1115,21 @@ export class WwebjsLifecycle {
           timeout.unref?.();
         }),
       ]);
+      if (state === WAState.CONNECTED && eventBridgeUnattached(this.client)) {
+        // A reloaded page reports CONNECTED and can still send before its event listeners are attached, and a
+        // re-inject whose attach failed stays that way: READY with no inbound events. It is not counted as
+        // recovered. Alive while the bounded navigation window lasts (the attach may still complete), dead after
+        // it, so the watchdog restarts the session instead of leaving it deaf.
+        if (this.isInNavigationReinjectWindow()) return true;
+        this.host.logger.warn(
+          'WhatsApp Web is connected but its event bridge is not attached; failing the liveness probe',
+          {
+            sessionId: this.host.config.sessionId,
+            action: 'liveness_bridge_unattached',
+          },
+        );
+        return false;
+      }
       if (state === WAState.CONNECTED) {
         // Observed recovery closes the navigation episode. Without this, an episode whose re-inject
         // died silently (no 'ready' re-emit, but WA Web's socket back up) would keep a stale episode

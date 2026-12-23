@@ -126,6 +126,47 @@ describe('resolveCurrentWebVersion', () => {
     const fetcher = jest.fn(() => Promise.resolve(json({ currentBeta: null, currentVersion: '2.3000.SOLO-alpha' })));
     await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.SOLO-alpha');
   });
+
+  // The registry deletes a build's HTML about 60 days after release. A pin cached for the life of the
+  // process ended up pointing at a 404, and the page silently loaded the live build (#488 class).
+  describe('on a long-running process', () => {
+    const DAY = 86_400_000;
+    let now = FIXED_NOW;
+    beforeEach(() => {
+      now = FIXED_NOW;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('re-reads the registry once the pin is a day old', async () => {
+      const fetcher = jest
+        .fn()
+        .mockResolvedValueOnce(json({ currentVersion: '2.3000.OLD-alpha' }))
+        .mockResolvedValueOnce(json({ currentVersion: '2.3000.NEW-alpha' }));
+
+      await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.OLD-alpha');
+      now += DAY - 1;
+      await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.OLD-alpha');
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      now += 1;
+      await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.NEW-alpha');
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the previous pin when a refresh fails, rather than dropping it', async () => {
+      const fetcher = jest
+        .fn()
+        .mockResolvedValueOnce(json({ currentVersion: '2.3000.OLD-alpha' }))
+        .mockRejectedValue(new Error('boom'));
+
+      await resolveCurrentWebVersion(fetcher as never);
+      now += DAY;
+      await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.OLD-alpha');
+      // Inside the failure backoff too: no second fetch, and still the previous pin.
+      await expect(resolveCurrentWebVersion(fetcher as never)).resolves.toBe('2.3000.OLD-alpha');
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    });
+  });
 });
 
 // Remote-HTML pins execute inside the authenticated web.whatsapp.com origin with no integrity
@@ -227,5 +268,94 @@ describe('resolveCurrentWebVersion failure warning', () => {
     await resolveCurrentWebVersion(fetcher as never);
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(mockWarn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('resolveWebVersionPin — a registry build whose page is the logged-out page (#2023)', () => {
+  const LOGGED_OUT = '<!DOCTYPE html><html lang="en" id="whatsapp-web-logged-out"><head></head><body></body></html>';
+  const APP = '<!DOCTYPE html><html lang="en" id="whatsapp-web"><head></head><body></body></html>';
+  const day = 86_400_000;
+  const registry = {
+    currentVersion: '2.3000.NEW-alpha',
+    versions: [
+      { version: '2.3000.NEW-alpha', beta: false, released: new Date(Date.now() - 2 * day).toISOString() },
+      { version: '2.3000.MID-alpha', beta: false, released: new Date(Date.now() - 3 * day).toISOString() },
+      { version: '2.3000.OLD-alpha', beta: false, released: new Date(Date.now() - 4 * day).toISOString() },
+    ],
+  };
+  // The registry answers JSON; each build's HTML is the logged-out page for the builds in `loggedOut`.
+  const fetcherFor = (loggedOut: string[]) =>
+    jest.fn((url: string) => {
+      if (url === WA_VERSION_REGISTRY_URL)
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(registry) });
+      const html = loggedOut.some(v => url.includes(v)) ? LOGGED_OUT : APP;
+      return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(html) });
+    });
+  const htmlFetches = (fetcher: jest.Mock) =>
+    fetcher.mock.calls.filter(([url]) => url !== WA_VERSION_REGISTRY_URL).length;
+
+  beforeEach(() => {
+    __resetWebVersionCache();
+    mockWarn.mockReset();
+    delete process.env.WWEBJS_WEB_VERSION;
+    delete process.env.WWEBJS_WEB_VERSION_REMOTE_PATH;
+  });
+
+  it('pins the next older settled build when the newest is the logged-out page', async () => {
+    const fetcher = fetcherFor(['NEW']);
+    const pin = await resolveWebVersionPin(fetcher as never);
+    expect(pin?.webVersion).toBe('2.3000.MID-alpha');
+    expect(mockWarn).toHaveBeenCalledWith(
+      expect.stringContaining('logged-out page'),
+      expect.objectContaining({ action: 'web_version_html_rejected', webVersion: '2.3000.NEW-alpha' }),
+    );
+  });
+
+  it('checks a good build once per process', async () => {
+    const fetcher = fetcherFor([]);
+    await resolveWebVersionPin(fetcher as never);
+    await resolveWebVersionPin(fetcher as never);
+    expect(htmlFetches(fetcher)).toBe(1);
+  });
+
+  it('keeps skipping a rejected build without fetching its page again', async () => {
+    const fetcher = fetcherFor(['NEW']);
+    await resolveWebVersionPin(fetcher as never);
+    const fetches = htmlFetches(fetcher);
+    await expect(resolveWebVersionPin(fetcher as never)).resolves.toMatchObject({ webVersion: '2.3000.MID-alpha' });
+    expect(htmlFetches(fetcher)).toBe(fetches);
+  });
+
+  it('gives up after three logged-out builds and continues without a pin', async () => {
+    const fetcher = fetcherFor(['NEW', 'MID', 'OLD']);
+    await expect(resolveWebVersionPin(fetcher as never)).resolves.toBeUndefined();
+    expect(htmlFetches(fetcher)).toBe(3);
+    expect(mockWarn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ action: 'web_version_html_unavailable' }),
+    );
+  });
+
+  it('keeps the build when its page cannot be fetched', async () => {
+    const fetcher = jest.fn((url: string) =>
+      url === WA_VERSION_REGISTRY_URL
+        ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(registry) })
+        : Promise.reject(new Error('ECONNRESET')),
+    );
+    await expect(resolveWebVersionPin(fetcher as never)).resolves.toMatchObject({ webVersion: '2.3000.NEW-alpha' });
+  });
+
+  it('never checks or swaps a build the operator pinned', async () => {
+    process.env.WWEBJS_WEB_VERSION = '2.3000.NEW-alpha';
+    const fetcher = fetcherFor(['NEW']);
+    await expect(resolveWebVersionPin(fetcher as never)).resolves.toMatchObject({ webVersion: '2.3000.NEW-alpha' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('pickSettledWebVersion passes over skipped builds, currentVersion included', () => {
+    expect(pickSettledWebVersion([], Date.now(), '2.3000.NEW-alpha', new Set(['2.3000.NEW-alpha']))).toBeNull();
+    expect(
+      pickSettledWebVersion(registry.versions, Date.now(), registry.currentVersion, new Set(['2.3000.NEW-alpha'])),
+    ).toBe('2.3000.MID-alpha');
   });
 });

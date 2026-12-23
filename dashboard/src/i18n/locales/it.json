@@ -43,7 +43,8 @@
     "refresh": "Aggiorna",
     "errorGeneric": "Si è verificato un errore",
     "unknownError": "Errore sconosciuto",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "copy": "Copia"
   },
   "theme": {
     "light": "Chiaro",
@@ -186,8 +187,86 @@
     "connectionError": "Impossibile connettersi al server. Riprova.",
     "help": "Serve aiuto?",
     "viewDocs": "Visualizza la documentazione",
-    "footer": "Fatto con il ❤️ da Yudhi Armyndharis e dalla Community di OpenWA",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "Non hai una chiave API? Richiedine una",
+    "forgotApiKey": "Hai perso la tua chiave API? Recuperala",
+    "version": "v{{version}} · {{date}}",
+    "email": "Email",
+    "emailPlaceholder": "tu@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Inserisci la password",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "credentialsRequired": "Email e password sono obbligatorie",
+    "signIn": "Accedi",
+    "signingIn": "Accesso in corso...",
+    "forgotPassword": "Password dimenticata o primo accesso?"
+  },
+  "requestApiKey": {
+    "title": "Richiedi una chiave API",
+    "subtitle": "Inserisci il tuo nome e la tua email di lavoro — ti invieremo un link di verifica per emettere la tua chiave.",
+    "corporateEmailHint": "Utilizza il tuo indirizzo e-mail aziendale/di lavoro. Le richieste da domini personali o non riconosciuti non riceveranno una chiave.",
+    "nameLabel": "Il tuo nome",
+    "namePlaceholder": "es. Budi Santoso",
+    "emailLabel": "Email di lavoro",
+    "emailPlaceholder": "tu@esempio.com",
+    "fieldsRequired": "Nome ed email sono obbligatori",
+    "submit": "Invia email di verifica",
+    "submitting": "Invio in corso...",
+    "submittedTitle": "Controlla la tua email",
+    "submittedBody": "Se {{email}} è idoneo, un link di verifica è in arrivo. Cliccalo per ricevere la tua chiave API.",
+    "lostKeyInstead": "Hai già una chiave ma l'hai persa? Recuperala invece",
+    "backToLogin": "Torna al login"
+  },
+  "verifyApiKey": {
+    "verifying": "Verifica del link in corso...",
+    "successTitle": "La tua chiave API è pronta",
+    "successBody": "Copiala ora — non verrà mostrata di nuovo.",
+    "errorTitle": "Verifica non riuscita",
+    "missingToken": "A questo link manca il token di verifica."
+  },
+  "forgotApiKey": {
+    "title": "Recupera la tua chiave API",
+    "subtitle": "Inserisci il tuo nome e l'email di lavoro a cui è registrata la tua chiave — ti invieremo un link di verifica per emettere una chiave sostitutiva.",
+    "corporateEmailHint": "Utilizza il tuo indirizzo e-mail aziendale/di lavoro. Le richieste da domini personali o non riconosciuti non riceveranno una chiave.",
+    "nameLabel": "Il tuo nome",
+    "namePlaceholder": "es. Budi Santoso",
+    "emailLabel": "Email di lavoro",
+    "emailPlaceholder": "tu@esempio.com",
+    "fieldsRequired": "Nome ed email sono obbligatori",
+    "submit": "Invia email di recupero",
+    "submitting": "Invio in corso...",
+    "submittedTitle": "Controlla la tua email",
+    "submittedBody": "Se {{email}} ha una chiave registrata, un link di recupero è in arrivo. Cliccandolo, la vecchia chiave verrà disattivata e ne verrà emessa una nuova.",
+    "requestNewInstead": "Non hai mai richiesto una chiave? Richiedine una invece"
+  },
+  "recoverApiKey": {
+    "successTitle": "La tua chiave API è stata recuperata",
+    "successBodyRevoked_one": "La tua chiave precedente è stata disattivata. Copia quella nuova ora — non verrà mostrata di nuovo.",
+    "successBodyRevoked_other": "Le tue {{count}} chiavi precedenti sono state disattivate. Copia quella nuova ora — non verrà mostrata di nuovo.",
+    "successBodyNoneRevoked": "Copiala ora — non verrà mostrata di nuovo."
+  },
+  "forgotPassword": {
+    "title": "Imposta o reimposta la password",
+    "subtitle": "Inserisci l'email del tuo account e ti invieremo un link per impostare una nuova password.",
+    "emailRequired": "L'email è obbligatoria",
+    "submit": "Invia link",
+    "submitting": "Invio in corso...",
+    "submittedTitle": "Controlla la tua email",
+    "submittedBody": "Se {{email}} ha un account della dashboard, riceverai un link per impostare la password.",
+    "backToLogin": "Torna all'accesso"
+  },
+  "resetPassword": {
+    "title": "Imposta una nuova password",
+    "subtitle": "Scegli una password di almeno {{min}} caratteri.",
+    "newPassword": "Nuova password",
+    "confirmPassword": "Conferma nuova password",
+    "tooShort": "La password deve contenere almeno {{min}} caratteri",
+    "mismatch": "Le password non corrispondono",
+    "submit": "Salva password",
+    "submitting": "Salvataggio...",
+    "doneTitle": "Password salvata",
+    "doneBody": "Ora puoi accedere con la nuova password.",
+    "missingToken": "A questo link manca il token. Richiedine uno nuovo dalla pagina di accesso."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -575,19 +654,16 @@
       "copy": "Copia",
       "revoke": "Revoca",
       "delete": "Elimina",
-      "editSessions": "Modifica sessioni"
+      "edit": "Modifica"
     },
-    "sessions": {
-      "label": "Accesso alle sessioni",
-      "hint": "Seleziona le sessioni che questa chiave può usare.",
-      "all": "Tutte le sessioni",
-      "empty": "Non ci sono ancora sessioni. Questa chiave potrà accedere a tutte quando esisteranno.",
-      "restricted": "{{count}} selezionate",
-      "editTitle": "Modifica accesso alle sessioni",
-      "save": "Salva",
-      "choose": "Scegli sessioni",
-      "leaveAll": "Lascia per tutte le sessioni"
-    }
+    "sessionsLabel": "Sessioni",
+    "sessionsHint": "Lascia vuoto per consentire l'accesso a tutte le sessioni",
+    "noSessionsYet": "Nessuna sessione ancora",
+    "allSessions": "Tutte le sessioni",
+    "sessionsCount": "{{count}} sessione",
+    "sessionsCount_other": "{{count}} sessioni",
+    "editTitle": "Modifica Chiave API",
+    "saveChanges": "Salva Modifiche"
   },
   "logs": {
     "title": "Log di Controllo",

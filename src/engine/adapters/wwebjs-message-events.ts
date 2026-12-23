@@ -5,10 +5,92 @@ import {
   type ReactionEvent,
   type EditedMessage,
 } from '../interfaces/whatsapp-engine.interface';
-import { type SerializedWid } from '../types/whatsapp-web-js.types';
-import { buildEditedMessage, buildIncomingMessageBase, mapContactFields } from './message-mapper';
+import { readWid, type SerializedWid } from '../types/whatsapp-web-js.types';
+import {
+  buildEditedMessage,
+  buildIncomingMessageBase,
+  mapContactFields,
+  mapWwebjsMessageType,
+  wwebjsBody,
+} from './message-mapper';
 import { extractWwebjsCall, wwebjsAckToDeliveryStatus } from './wwebjs-messaging';
 import { type WwebjsEngineHost } from './wwebjs-host';
+
+/**
+ * The bubbles WhatsApp Web draws in a chat by itself: a changed security code, the encryption notice, a business or
+ * broadcast notice, a `gp2` group notice. Nobody sent one, so mapped it would reach the session as an `unknown`
+ * message no one wrote, whether it arrives live or is read from the chat's history, the status feed or a chat
+ * preview. The library turns a live `gp2` notice into a group event; the history still lists it. A `call_log` is a
+ * message the history lists, so it stays.
+ */
+const NOTICE_TYPES: ReadonlySet<string> = new Set<string>([
+  MessageTypes.E2E_NOTIFICATION,
+  MessageTypes.NOTIFICATION_TEMPLATE,
+  MessageTypes.NOTIFICATION,
+  MessageTypes.BROADCAST_NOTIFICATION,
+  MessageTypes.GROUP_NOTIFICATION,
+  MessageTypes.PROTOCOL,
+  MessageTypes.DEBUG,
+  MessageTypes.GP2,
+  // The header of an album. Its photos and videos are entries of their own, so the header carries nothing,
+  // and mapped it reached the session as an empty `unknown` message.
+  MessageTypes.ALBUM,
+]);
+
+const LISTED_MESSAGE_TYPES: ReadonlySet<string> = new Set<string>(Object.values(MessageTypes));
+
+export interface WwebjsDropLogger {
+  debug: (message: string, meta?: Record<string, unknown>) => void;
+}
+
+/** What the two checks below read. A chat's `lastMessage` carries less than a Message, so each field is optional. */
+export interface WwebjsEntryProbe {
+  id?: SerializedWid | string;
+  type: string;
+  body?: string;
+  hasMedia?: boolean;
+}
+
+/**
+ * Whether an entry is a bubble WhatsApp Web drew by itself rather than something a participant sent. One check for
+ * the live events, the chat history, the status seed and the chat previews, so they cannot disagree.
+ */
+export function isNotice(msg: WwebjsEntryProbe, logger?: WwebjsDropLogger): boolean {
+  if (!NOTICE_TYPES.has(msg.type)) return false;
+  logger?.debug('Dropping a system notice WhatsApp Web drew in a chat', {
+    action: 'wwebjs_drop_notice',
+    msgId: readWid(msg.id),
+    type: msg.type,
+  });
+  return true;
+}
+
+/**
+ * Whether an entry is of a kind whatsapp-web.js does not list (`MessageTypes`) and carries neither text nor media:
+ * something WhatsApp Web added to the chat that is not a message anyone can read, which mapped would be an `unknown`
+ * message with an empty body. The raw type is logged so the kind can be named later. A listed type (`interactive`,
+ * `hsm`, `unknown`, `revoked`, ...) stays whatever it carries, and so does an unlisted one with a body or media; the
+ * raw type of a listed one that stays with nothing in it and maps to `unknown` is logged as well.
+ */
+export function isUnlistedContentless(msg: WwebjsEntryProbe, logger?: WwebjsDropLogger): boolean {
+  if (Boolean(msg.body) || Boolean(msg.hasMedia)) return false;
+  if (LISTED_MESSAGE_TYPES.has(msg.type)) {
+    if (mapWwebjsMessageType(msg.type) === 'unknown') {
+      logger?.debug('Keeping a contentless entry of a kind the gateway does not map', {
+        action: 'wwebjs_keep_unmapped',
+        msgId: readWid(msg.id),
+        type: msg.type,
+      });
+    }
+    return false;
+  }
+  logger?.debug('Dropping a contentless entry of a type whatsapp-web.js does not list', {
+    action: 'wwebjs_drop_contentless',
+    msgId: readWid(msg.id),
+    type: msg.type,
+  });
+  return true;
+}
 
 /**
  * Message-domain client events (message, message_create, ack, revoke, reaction, edit) extracted
@@ -20,6 +102,8 @@ import { type WwebjsEngineHost } from './wwebjs-host';
 export function registerWwebjsMessageEvents(client: Client, host: WwebjsEngineHost): void {
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   client.on('message', async msg => {
+    // Checked before anything is built for the message, so such an entry reaches no callback and no page lookup.
+    if (isNotice(msg, host.logger) || isUnlistedContentless(msg, host.logger)) return;
     try {
       const incomingMessage: IncomingMessage = buildIncomingMessageBase(msg);
 
@@ -69,7 +153,7 @@ export function registerWwebjsMessageEvents(client: Client, host: WwebjsEngineHo
           const quoted = await msg.getQuotedMessage();
           incomingMessage.quotedMessage = {
             id: quoted.id._serialized,
-            body: quoted.body,
+            body: wwebjsBody(quoted),
           };
         } catch (error) {
           host.logger.error('Error getting quoted message', String(error));
@@ -95,13 +179,16 @@ export function registerWwebjsMessageEvents(client: Client, host: WwebjsEngineHo
     if (!msg.fromMe) {
       return;
     }
+    // After the gate, so an entry that is not the account's own is dropped, and logged, once: by `message`.
+    if (isNotice(msg, host.logger) || isUnlistedContentless(msg, host.logger)) return;
 
     void (async () => {
       const incomingMessage = buildIncomingMessageBase(msg);
       // Enrich with the media payload through the same capped path the incoming handler uses —
       // the base builder is sync and carries none, so a phone-sent image would otherwise persist
-      // and render as a bare 📎 marker even though the media is downloadable right here.
-      if (msg.hasMedia) {
+      // and render as a bare 📎 marker even though the media is downloadable right here. Not for an own
+      // status post: the echo consumer drops those, so the download would only hold a limiter slot.
+      if (msg.hasMedia && !incomingMessage.isStatusBroadcast) {
         try {
           incomingMessage.media = await host.capInboundMediaFor(msg);
         } catch (error) {
@@ -135,6 +222,8 @@ export function registerWwebjsMessageEvents(client: Client, host: WwebjsEngineHo
       host.logger.warn('Dropping an ack whose message id could not be read', { ack });
       return;
     }
+    // The account's own notice was never handed over as a sent message, so its ack would point at nothing.
+    if (isNotice(msg, host.logger)) return;
     // Map the whatsapp-web.js MessageAck integer to the neutral DeliveryStatus here, at the
     // adapter boundary, so no downstream consumer ever sees engine-specific ack codes.
     host.getCallbacks().onMessageAck?.(ackId, wwebjsAckToDeliveryStatus(ack));
@@ -188,7 +277,9 @@ export function registerWwebjsMessageEvents(client: Client, host: WwebjsEngineHo
       const msgId = reaction.msgId as unknown as SerializedWid;
       const event: ReactionEvent = {
         messageId: msgId?._serialized ?? msgId?.$1 ?? '',
-        chatId: reaction.id.remote,
+        // `remote` is the chat. Read it like every other id here: it may be a Wid object rather than a string, and an
+        // unreadable one is the empty string, which the stored-row checks take as no information.
+        chatId: readWid(reaction.id.remote) ?? '',
         reaction: reaction.reaction,
         senderId: reaction.senderId,
       };

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Catat `watchdog_probe_slow` beserta durasi ketika pemeriksaan sesi yang hidup membutuhkan setidaknya 5 detik (#2175).
 - `GET /sessions/{sessionId}/messages` accepts `inlineMedia=false`, which omits every inline media
   payload and leaves each row's `{ omitted, sizeBytes }` marker plus the media endpoint. The budget
   bounds one response, so a paged walk pulls up to 8 MiB of base64 per page; a client reading many
@@ -41,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Log the page visibility, the H.264/AAC playback answer and the browser version when a whatsapp-web.js video send or video status post times out in WhatsApp Web's 20 second video load (`video_load_timeout`).
+- The Baileys linked-device name defaults to `Ubuntu` instead of `OpenWA`, so phone-number pairing works without setting `BAILEYS_BROWSER_NAME`.
 - A whatsapp-web.js protocol timeout is no longer eligible to be classified as a dead page.
   Behaviour is unchanged on the current Puppeteer; the guard keeps a future bump from reporting a
   slow command as a transport death.
@@ -52,6 +55,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Aktifkan pembuatan grup di whatsapp-web.js, yang sebelumnya selalu menjawab `501`, dan muat modul undangan sebelum membaca, mengganti, atau memakai kode undangan grup (#2195, #2197, #2199).
+- Gagalkan start sesi ketika inject whatsapp-web.js hilang karena halaman dimuat ulang, agar sesi tidak tertahan di `INITIALIZING` tanpa QR. Batas waktu tunggu socket kini dilaporkan sebagai `504` (#2114).
+- Cari privacy id kontak sebelum blokir atau buka blokir di whatsapp-web.js; nomor tanpa privacy id dijawab `400` (#2115).
+- Sertakan vCard di isi pesan ketika beberapa kontak dibagikan sekaligus (#2111).
+- Abaikan entri sistem tanpa pengirim di riwayat, daftar chat, status, dan channel, serta pakai id pesan asli untuk pesan yang dihapus (#2079, #2086).
+- Pulihkan QR dan pairing pada halaman WhatsApp Web `/login/` dengan patch #2162. Naikkan whatsapp-web.js dari 1.34.7 ke 1.34.8 sebagai prasyarat (#2103), sesuaikan marker kesiapan, dan hapus patch block yang sudah ditangani library. Puppeteer tetap 24.38.0.
+
+- Perbarui Engine.IO ke 6.6.13, socket.io-adapter ke 2.5.9, ws ke 8.23.1, serta cross-spawn ke 7.1.2 untuk perbaikan keamanan dependency (#2177).
+
+- Abaikan config sesi tersimpan yang bukan objek ketika menerima PATCH config, agar elemen array atau karakter string tidak menjadi key (#2089).
+
+- whatsapp-web.js: a reloaded page whose event listeners fail to attach is no longer counted as recovered. The liveness probe answers alive only while the navigation window lasts, then fails so the watchdog restarts the session instead of leaving it READY without inbound messages. The ready-sync install patch now resets its marker for every page (`per-page marker reset applied` on an existing install).
+- Flag the stored copy of a message deleted on whatsapp-web.js by its bare key id as revoked; it stayed in place before because the row is keyed by the serialized id.
+- Queue whatsapp-web.js label writes per chat whichever id names it, and write them to the id WhatsApp Web keys the chat by, so adding two labels to one chat at the same time no longer removes one of them, and a label added by a contact's phone id to a chat keyed by its lid is no longer silently dropped.
+- Report the chat id of a whatsapp-web.js `message.reaction` as a string if WhatsApp Web sends it as an object.
+- Fold a whatsapp-web.js mention given as a padded, upper-case, `@s.whatsapp.net`, `:device` or hosted id to the neutral id before it reaches WhatsApp Web, in text, media, sticker, reply and edit sends, as Baileys already does.
+- Reduce a group participant id to its neutral form before it reaches the engine, so `628123:3@c.us` or `628123@C.US` no longer reports a real member as not a member.
+- Stop delivering whatsapp-web.js system notices (a changed security code, the encryption notice, business and broadcast notices) as `unknown` messages on `message.received` and `message.sent`, so they are no longer stored or passed to the message hooks, and stop announcing `message.ack` for them.
+- Stop storing, listing and announcing (`status.received`) a whatsapp-web.js story that arrives already deleted, live or in the backfill made on connect.
+- Skip a WhatsApp Web build whose registry page is the logged-out landing page and pin the next older settled build instead (up to three are tried, warning `web_version_html_rejected`); every whatsapp-web.js session start on such a build failed with `Cannot read properties of null`. An exact `WWEBJS_WEB_VERSION` is never checked or swapped.
+- A whatsapp-web.js session whose proxy asks for a username and password failed every start after the first with `net::ERR_INVALID_AUTH_CREDENTIALS`, because WhatsApp Web's service worker, registered in the saved profile, took the page's requests out of reach of the proxy login; the page now ignores the service worker for such a session (#819).
+- List a whatsapp-web.js contact held under both its LID and its phone once in the contacts and blocked lists, with the phone as `number`, instead of twice with the LID's digits.
 - Paged lists now tiebreak on `id`, so a walk returns every row exactly once. Neither `createdAt` nor
   a search relevance score is unique, and on PostgreSQL two identical statements could sort one tie
   group differently, silently repeating some rows and omitting others: a 5000-row message list lost
@@ -81,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
+- Perbarui dependency dalam rentang versi yang ada untuk perbaikan keamanan, antara lain multer 2.5.0, undici 8.14.1, sharp 0.35.6, proxy-addr 2.0.8, body-parser 2.4.0, dan react-router 7.18.8, serta paksa unzipper ke 0.12.5 (#2259, #2398, #2422).
 - `browserslist` 4.28.2 to 4.28.8 in both dependency trees, closing two high-severity advisories
   (unbounded cache growth, and a crash on untrusted custom stats). Dev-only and transitive in each,
   so nothing that ships changes.
@@ -185,6 +211,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cherry-picked 15 reliability fixes from upstream `rmyndharis/OpenWA` (engine media-burst shedding/hangs, WA-Web version resolve reporting, avatar lookup misreporting, wwjs pairing-code timing, participant/WID validation across group and Baileys writes, stale full-text search index, and import-data payload validation). 5 related upstream fixes were left out because they depend on a whatsapp-web.js participant-arity patcher and channel-admin feature work this fork hasn't taken; see the individual `git log` entries (`git log --grep "(cherry picked from commit"`) for exact provenance.
+- Cherry-picked 22 more reliability fixes from upstream `rmyndharis/OpenWA`, round 2 of the process from PR #7 (session auto-start no longer blocking the HTTP listener; a stop/delete of an unknown session id no longer leaking a teardown-mark entry; plugin reinstall/uninstall recovery plus legacy-plugins-directory tracking; Baileys stickers converted to WebP instead of being published as mislabelled bytes; a bare participant phone number qualified on the whatsapp-web.js membership-request routes; `AUDIT_RETENTION_DAYS` boot-validated as a signed integer, since `<= 0` is a documented "disable retention" spelling; `.env.example` no longer shipping `ENABLE_SWAGGER=true` uncommented next to `NODE_ENV=production`; a bare `@SkipThrottle()` actually exempting `/api/metrics` and `/api/health*`; the chat-media retention/orphan sweeps running while archiving is off; a webhook's `filters` published as nullable in the OpenAPI contract; four SDK fixes — the JavaScript client's production error-envelope decode, the JS/Python/Go/Java chat-history field gaps, the Go client's field-clearing bug on webhook/template updates, and the Python `list`-return type annotations that resolved to the same-named method instead of the builtin; three Helm chart fixes — one ServiceMonitor scrape target per pod, a startup probe so the kubelet stops killing a booting pod, and a config-change rollout via checksums; and a checkout-path-with-spaces crash in three build/CI scripts). Excluded this round: fixes that still depend on the whatsapp-web.js participant-arity patcher or the Baileys newsletter-create patcher, neither of which this fork has adopted; fixes layered on features this fork hasn't taken — `quotedMessageId` on sends, chat pin/mute, channel-admin demote/ownership-transfer, and the SDK exposure of group-membership-requests, own-presence, call-link, blocked-contacts and channel-admin; a single 86-commit `fix/hardening-and-contract-corrections` branch mixing feature work, refactors and self-corrections across plugins, storage, takeover and ingress, excluded wholesale as too large and interdependent to cherry-pick piecemeal with confidence; and CI/tooling gates this fork doesn't run (an npm-audit per-advisory allowlist, an SDK-coverage wildcard check, a Python mypy gate). See the individual `git log` entries (`git log --grep "(cherry picked from commit"`) for exact provenance.
+- A profile-picture lookup that fails on the whatsapp-web.js engine now answers `503` instead of `{"url": null}`, which is what the route already documented. whatsapp-web.js resolves `undefined` for the only legitimate negative — no picture, or hidden by privacy — so every error reaching the adapter was a failure being reported as "this contact has no avatar". The batch route keeps its best-effort `null`, having no per-id error channel. A dead page during a single-contact lookup likewise stops reading as `404`.
+- The JavaScript, Python, Go and Java SDKs list `group.join_request`, an event the gateway has accepted and dispatched all along, so a typed client can subscribe to it without casting past its own type.
+- A webhook's `lastTriggeredAt` is published as a nullable date-time string instead of an object, so a client generated from the contract no longer rejects both of the values the field actually carries. The response itself is unchanged.
+- The group-list and status routes no longer appear twice in the OpenAPI contract under different path-parameter names, so a client generated from it gets one method per endpoint; the parameters are now `sessionId` and `id`. The URLs themselves are unchanged.
 - `POST /messages/send-sticker` applies the `mentions` it accepts. The route shares `SendMediaMessageDto` and docs/06 lists it among the media sends that take the field, but both adapters built the sticker content without a tag list, so a documented capability did nothing on either engine.
 
 - `POST /chats/read` answers 400 for `"messageIds": null` instead of 500. `@IsOptional` skips every validator for null as well as undefined, so the value reached the Baileys adapter and was dereferenced there. The published schema now carries `minItems` too, so it no longer advertises an empty array the server refuses.

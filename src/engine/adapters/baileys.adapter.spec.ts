@@ -94,6 +94,16 @@ jest.mock('qrcode', () => {
   return { ...actual, toDataURL: jest.fn().mockImplementation(actual.toDataURL) };
 });
 
+// The auth store takes the loaded library as an argument; route it through the library mock's
+// useMultiFileAuthState so the tests below keep controlling the auth state in one place.
+jest.mock('./baileys-auth-store', () => ({
+  useAtomicMultiFileAuthState: jest.fn((folder: string): unknown =>
+    jest
+      .requireMock<{ useMultiFileAuthState: (f: string) => unknown }>('@whiskeysockets/baileys')
+      .useMultiFileAuthState(folder),
+  ),
+}));
+
 jest.mock('@whiskeysockets/baileys', () => ({
   __esModule: true,
   default: jest.fn(() => {
@@ -539,6 +549,18 @@ describe('BaileysAdapter lifecycle & status', () => {
     } finally {
       rmSpy.mockRestore();
     }
+  });
+
+  // A send that passed ensureReady() reads the socket again after its awaits (media fetch, quote lookup,
+  // lid resolution); a stop or logout in between must surface as a 409, not a TypeError that feeds the
+  // send breaker as an account failure.
+  it('a socket torn down after the readiness check reads as not ready, not as a null socket', async () => {
+    const adapter = newAdapter();
+    await adapter.initialize(noopCallbacks({}));
+    const host = (adapter as unknown as { messaging: { host: { getSocket(): unknown } } }).messaging.host;
+    expect(host.getSocket()).toBe(fakeSock);
+    (adapter as unknown as { sock: unknown }).sock = null;
+    expect(() => host.getSocket()).toThrow(EngineNotReadyError);
   });
 
   it('on a recoverable close: reconnects (re-creates the socket) and does NOT fire onDisconnected', async () => {

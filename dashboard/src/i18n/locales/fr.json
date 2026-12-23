@@ -43,7 +43,8 @@
     "refresh": "Actualiser",
     "errorGeneric": "Une erreur est survenue",
     "unknownError": "Erreur inconnue",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "copy": "Copier"
   },
   "theme": {
     "light": "Clair",
@@ -186,8 +187,86 @@
     "connectionError": "Impossible de se connecter au serveur. Veuillez réessayer.",
     "help": "Besoin d'aide ?",
     "viewDocs": "Voir la documentation",
-    "footer": "Fait avec ❤️ par Yudhi Armyndharis et la communauté OpenWA",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "Pas de clé API ? Demandez-en une",
+    "forgotApiKey": "Clé API perdue ? Récupérez-la",
+    "version": "v{{version}} · {{date}}",
+    "email": "E-mail",
+    "emailPlaceholder": "vous@example.com",
+    "password": "Mot de passe",
+    "passwordPlaceholder": "Saisissez votre mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "credentialsRequired": "L'e-mail et le mot de passe sont requis",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion...",
+    "forgotPassword": "Mot de passe oublié ou première connexion ?"
+  },
+  "requestApiKey": {
+    "title": "Demander une clé API",
+    "subtitle": "Indiquez votre nom et votre e-mail professionnel — nous vous enverrons un lien de vérification pour émettre votre clé.",
+    "corporateEmailHint": "Utilisez votre adresse e-mail professionnelle/de l'entreprise. Les demandes provenant de domaines personnels ou non reconnus ne recevront pas de clé.",
+    "nameLabel": "Votre nom",
+    "namePlaceholder": "ex. Budi Santoso",
+    "emailLabel": "E-mail professionnel",
+    "emailPlaceholder": "vous@exemple.com",
+    "fieldsRequired": "Le nom et l'e-mail sont requis",
+    "submit": "Envoyer l'e-mail de vérification",
+    "submitting": "Envoi en cours...",
+    "submittedTitle": "Consultez vos e-mails",
+    "submittedBody": "Si {{email}} est éligible, un lien de vérification est en route. Cliquez dessus pour recevoir votre clé API.",
+    "lostKeyInstead": "Vous avez déjà une clé mais l'avez perdue ? Récupérez-la à la place",
+    "backToLogin": "Retour à la connexion"
+  },
+  "verifyApiKey": {
+    "verifying": "Vérification de votre lien...",
+    "successTitle": "Votre clé API est prête",
+    "successBody": "Copiez-la maintenant — elle ne sera plus affichée.",
+    "errorTitle": "Échec de la vérification",
+    "missingToken": "Ce lien n'a pas de jeton de vérification."
+  },
+  "forgotApiKey": {
+    "title": "Récupérer votre clé API",
+    "subtitle": "Indiquez votre nom et l'e-mail professionnel auquel votre clé est associée — nous vous enverrons un lien de vérification pour émettre une clé de remplacement.",
+    "corporateEmailHint": "Utilisez votre adresse e-mail professionnelle/de l'entreprise. Les demandes provenant de domaines personnels ou non reconnus ne recevront pas de clé.",
+    "nameLabel": "Votre nom",
+    "namePlaceholder": "ex. Budi Santoso",
+    "emailLabel": "E-mail professionnel",
+    "emailPlaceholder": "vous@exemple.com",
+    "fieldsRequired": "Le nom et l'e-mail sont requis",
+    "submit": "Envoyer l'e-mail de récupération",
+    "submitting": "Envoi en cours...",
+    "submittedTitle": "Consultez vos e-mails",
+    "submittedBody": "Si {{email}} possède une clé enregistrée, un lien de récupération est en route. En cliquant dessus, l'ancienne clé sera désactivée et une nouvelle sera émise.",
+    "requestNewInstead": "Vous n'avez jamais demandé de clé ? Demandez-en une à la place"
+  },
+  "recoverApiKey": {
+    "successTitle": "Votre clé API a été récupérée",
+    "successBodyRevoked_one": "Votre clé précédente a été désactivée. Copiez la nouvelle maintenant — elle ne sera plus affichée.",
+    "successBodyRevoked_other": "Vos {{count}} clés précédentes ont été désactivées. Copiez la nouvelle maintenant — elle ne sera plus affichée.",
+    "successBodyNoneRevoked": "Copiez-la maintenant — elle ne sera plus affichée."
+  },
+  "forgotPassword": {
+    "title": "Définir ou réinitialiser le mot de passe",
+    "subtitle": "Saisissez l'e-mail de votre compte et nous vous enverrons un lien pour définir un nouveau mot de passe.",
+    "emailRequired": "L'e-mail est requis",
+    "submit": "Envoyer le lien",
+    "submitting": "Envoi...",
+    "submittedTitle": "Consultez vos e-mails",
+    "submittedBody": "Si {{email}} possède un compte du tableau de bord, un lien pour définir votre mot de passe est en route.",
+    "backToLogin": "Retour à la connexion"
+  },
+  "resetPassword": {
+    "title": "Définir un nouveau mot de passe",
+    "subtitle": "Choisissez un mot de passe d’au moins {{min}} caractères.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "tooShort": "Le mot de passe doit contenir au moins {{min}} caractères",
+    "mismatch": "Les mots de passe ne correspondent pas",
+    "submit": "Enregistrer le mot de passe",
+    "submitting": "Enregistrement...",
+    "doneTitle": "Mot de passe enregistré",
+    "doneBody": "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
+    "missingToken": "Ce lien ne contient pas de jeton. Demandez-en un nouveau depuis la page de connexion."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -575,19 +654,16 @@
       "copy": "Copier",
       "revoke": "Révoquer",
       "delete": "Supprimer",
-      "editSessions": "Modifier les sessions"
+      "edit": "Modifier"
     },
-    "sessions": {
-      "label": "Accès aux sessions",
-      "hint": "Sélectionnez les sessions que cette clé peut utiliser.",
-      "all": "Toutes les sessions",
-      "empty": "Aucune session pour le moment. Cette clé pourra accéder à toutes dès qu’il y en aura.",
-      "restricted": "{{count}} sélectionnées",
-      "editTitle": "Modifier l’accès aux sessions",
-      "save": "Enregistrer",
-      "choose": "Choisir des sessions",
-      "leaveAll": "Laisser pour toutes les sessions"
-    }
+    "sessionsLabel": "Sessions",
+    "sessionsHint": "Laissez vide pour autoriser l'accès à toutes les sessions",
+    "noSessionsYet": "Aucune session pour le moment",
+    "allSessions": "Toutes les sessions",
+    "sessionsCount": "{{count}} session",
+    "sessionsCount_other": "{{count}} sessions",
+    "editTitle": "Modifier la clé API",
+    "saveChanges": "Enregistrer les modifications"
   },
   "logs": {
     "title": "Journaux d'audit",

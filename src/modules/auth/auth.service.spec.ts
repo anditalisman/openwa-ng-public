@@ -11,6 +11,7 @@ import * as fs from 'fs';
 import { AuthService, resolveSeedApiKey, bannerKeyLine } from './auth.service';
 import { ApiKeyUsageTracker } from './api-key-usage-tracker.service';
 import { ApiKey, ApiKeyRole } from './entities/api-key.entity';
+import { Session } from '../session/entities/session.entity';
 
 // Helpers
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -25,6 +26,7 @@ function createMockApiKey(overrides: Partial<ApiKey> = {}): ApiKey {
     allowedIps: null,
     allowedSessions: null,
     isActive: true,
+    selfServiceEmail: null,
     expiresAt: null,
     lastUsedAt: null,
     usageCount: 0,
@@ -90,6 +92,7 @@ describe('bannerKeyLine (startup banner key masking)', () => {
 describe('AuthService', () => {
   let service: AuthService;
   let repository: jest.Mocked<Partial<Repository<ApiKey>>>;
+  let sessionRepository: jest.Mocked<Partial<Repository<Session>>>;
   /** In-memory stand-in for the api_keys table, shared by the findOne/remove mocks and the
    * statement double below. */
   let keys: Map<string, ApiKey>;
@@ -109,6 +112,12 @@ describe('AuthService', () => {
       increment: jest.fn(),
       createQueryBuilder: jest.fn(),
     };
+    // Backs resolveEffectiveAllowedSessions()'s "sessions this key created" lookup. Empty by
+    // default (no created-sessions test needs it) — tests exercising that branch override it.
+    sessionRepository = {
+      find: jest.fn().mockResolvedValue([]),
+      update: jest.fn(),
+    };
     setupKeys([]);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -118,6 +127,10 @@ describe('AuthService', () => {
         {
           provide: getRepositoryToken(ApiKey, 'main'),
           useValue: repository,
+        },
+        {
+          provide: getRepositoryToken(Session, 'data'),
+          useValue: sessionRepository,
         },
       ],
     }).compile();
@@ -440,6 +453,36 @@ describe('AuthService', () => {
       await expect(service.revoke('uuid-1')).rejects.toThrow(/last active admin/i);
       expect(committedWrites).toHaveLength(0); // the write never landed
       expect((await service.findOne('uuid-1')).isActive).toBe(true);
+    });
+  });
+
+  describe('reassignSessionOwnership', () => {
+    it('updates every session owned by the source key to the target key id', async () => {
+      (sessionRepository.update as jest.Mock).mockResolvedValue({ affected: 2 });
+
+      const count = await service.reassignSessionOwnership('old-key', 'new-key');
+
+      expect(sessionRepository.update).toHaveBeenCalledWith(
+        { createdByApiKeyId: 'old-key' },
+        { createdByApiKeyId: 'new-key' },
+      );
+      expect(count).toBe(2);
+    });
+
+    it('returns 0 when the source key owns no sessions', async () => {
+      (sessionRepository.update as jest.Mock).mockResolvedValue({ affected: 0 });
+
+      const count = await service.reassignSessionOwnership('old-key', 'new-key');
+
+      expect(count).toBe(0);
+    });
+
+    it('returns 0 (not undefined) when the driver reports no affected count', async () => {
+      (sessionRepository.update as jest.Mock).mockResolvedValue({});
+
+      const count = await service.reassignSessionOwnership('old-key', 'new-key');
+
+      expect(count).toBe(0);
     });
   });
 

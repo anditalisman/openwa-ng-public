@@ -43,7 +43,8 @@
     "unknownError": "Error desconocido",
     "showApiKey": "Mostrar clave API",
     "hideApiKey": "Ocultar clave API",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "copy": "Copiar"
   },
   "theme": {
     "light": "Claro",
@@ -186,8 +187,86 @@
     "connectionError": "No se puede conectar al servidor. Por favor, inténtalo de nuevo.",
     "help": "¿Necesitas ayuda?",
     "viewDocs": "Ver documentación",
-    "footer": "Hecho con ❤️ por Yudhi Armyndharis y la comunidad OpenWA",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "¿No tienes una clave de API? Solicítala",
+    "forgotApiKey": "¿Perdiste tu clave de API? Recupérala",
+    "version": "v{{version}} · {{date}}",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "usted@example.com",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Introduzca su contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "credentialsRequired": "El correo y la contraseña son obligatorios",
+    "signIn": "Iniciar sesión",
+    "signingIn": "Iniciando sesión...",
+    "forgotPassword": "¿Olvidó su contraseña o es su primer acceso?"
+  },
+  "requestApiKey": {
+    "title": "Solicitar una clave de API",
+    "subtitle": "Introduce tu nombre y tu correo laboral — te enviaremos un enlace de verificación para emitir tu clave.",
+    "corporateEmailHint": "Utiliza tu correo electrónico corporativo/de la empresa. Las solicitudes de dominios personales o no reconocidos no recibirán una clave.",
+    "nameLabel": "Tu nombre",
+    "namePlaceholder": "p. ej. Budi Santoso",
+    "emailLabel": "Correo laboral",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "fieldsRequired": "El nombre y el correo son obligatorios",
+    "submit": "Enviar correo de verificación",
+    "submitting": "Enviando...",
+    "submittedTitle": "Revisa tu correo",
+    "submittedBody": "Si {{email}} es elegible, un enlace de verificación está en camino. Haz clic en él para recibir tu clave de API.",
+    "lostKeyInstead": "¿Ya tienes una clave pero la perdiste? Recupérala en su lugar",
+    "backToLogin": "Volver al inicio de sesión"
+  },
+  "verifyApiKey": {
+    "verifying": "Verificando tu enlace...",
+    "successTitle": "Tu clave de API está lista",
+    "successBody": "Cópiala ahora — no se volverá a mostrar.",
+    "errorTitle": "Verificación fallida",
+    "missingToken": "A este enlace le falta el token de verificación."
+  },
+  "forgotApiKey": {
+    "title": "Recuperar tu clave de API",
+    "subtitle": "Introduce tu nombre y el correo laboral al que está registrada tu clave — te enviaremos un enlace de verificación para emitir una clave de reemplazo.",
+    "corporateEmailHint": "Utiliza tu correo electrónico corporativo/de la empresa. Las solicitudes de dominios personales o no reconocidos no recibirán una clave.",
+    "nameLabel": "Tu nombre",
+    "namePlaceholder": "p. ej. Budi Santoso",
+    "emailLabel": "Correo laboral",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "fieldsRequired": "El nombre y el correo son obligatorios",
+    "submit": "Enviar correo de recuperación",
+    "submitting": "Enviando...",
+    "submittedTitle": "Revisa tu correo",
+    "submittedBody": "Si {{email}} tiene una clave registrada, un enlace de recuperación está en camino. Al hacer clic en él se desactivará la clave anterior y se emitirá una nueva.",
+    "requestNewInstead": "¿Nunca has solicitado una clave? Solicita una en su lugar"
+  },
+  "recoverApiKey": {
+    "successTitle": "Tu clave de API ha sido recuperada",
+    "successBodyRevoked_one": "Tu clave anterior ha sido desactivada. Copia la nueva ahora — no se volverá a mostrar.",
+    "successBodyRevoked_other": "Tus {{count}} claves anteriores han sido desactivadas. Copia la nueva ahora — no se volverá a mostrar.",
+    "successBodyNoneRevoked": "Cópiala ahora — no se volverá a mostrar."
+  },
+  "forgotPassword": {
+    "title": "Establecer o restablecer la contraseña",
+    "subtitle": "Introduzca el correo de su cuenta y le enviaremos un enlace para establecer una nueva contraseña.",
+    "emailRequired": "El correo es obligatorio",
+    "submit": "Enviar enlace",
+    "submitting": "Enviando...",
+    "submittedTitle": "Revise su correo",
+    "submittedBody": "Si {{email}} tiene una cuenta del panel, recibirá un enlace para establecer su contraseña.",
+    "backToLogin": "Volver al inicio de sesión"
+  },
+  "resetPassword": {
+    "title": "Establecer una nueva contraseña",
+    "subtitle": "Elija una contraseña de al menos {{min}} caracteres.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "tooShort": "La contraseña debe tener al menos {{min}} caracteres",
+    "mismatch": "Las contraseñas no coinciden",
+    "submit": "Guardar contraseña",
+    "submitting": "Guardando...",
+    "doneTitle": "Contraseña guardada",
+    "doneBody": "Ya puede iniciar sesión con su nueva contraseña.",
+    "missingToken": "A este enlace le falta el token. Solicite uno nuevo desde la página de inicio de sesión."
   },
   "dashboard": {
     "title": "Panel",
@@ -529,19 +608,16 @@
       "copy": "Copiar",
       "revoke": "Revocar",
       "delete": "Eliminar",
-      "editSessions": "Editar sesiones"
+      "edit": "Editar"
     },
-    "sessions": {
-      "label": "Acceso a sesiones",
-      "hint": "Elige las sesiones que podrá usar esta clave.",
-      "all": "Todas las sesiones",
-      "empty": "Todavía no hay sesiones. Esta clave podrá acceder a todas cuando existan.",
-      "restricted": "{{count}} seleccionadas",
-      "editTitle": "Editar acceso a sesiones",
-      "save": "Guardar",
-      "choose": "Elegir sesiones",
-      "leaveAll": "Dejar para todas las sesiones"
-    }
+    "sessionsLabel": "Sesiones",
+    "sessionsHint": "Déjalo vacío para permitir acceso a todas las sesiones",
+    "noSessionsYet": "Aún no hay sesiones",
+    "allSessions": "Todas las sesiones",
+    "sessionsCount": "{{count}} sesión",
+    "sessionsCount_other": "{{count}} sesiones",
+    "editTitle": "Editar clave API",
+    "saveChanges": "Guardar cambios"
   },
   "logs": {
     "title": "Registros de auditoría",

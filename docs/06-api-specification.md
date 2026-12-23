@@ -1900,7 +1900,7 @@ Send a contact card (vCard).
 
 #### POST /api/sessions/:sessionId/messages/send-sticker
 
-Send a sticker (by URL or base64; typically webp). Reuses `SendMediaMessageDto`.
+Send a sticker (by URL or base64; typically webp). Reuses `SendMediaMessageDto`. On Baileys a WebP is sent unchanged and any other `image/*` is converted to a 512x512 WebP first, keeping up to 500 animation frames.
 
 **Auth:** API key (OPERATOR)
 
@@ -1922,7 +1922,7 @@ Send a sticker (by URL or base64; typically webp). Reuses `SendMediaMessageDto`.
 { "messageId": "true_628123456789@c.us_3EB0ABCD", "timestamp": 1719312000 }
 ```
 
-**Errors:** `400` media validation failure / session not active / unknown body field · `401` missing/invalid API key · `403` key role below OPERATOR · `500` engine error · `409` conflict or engine not ready (retryable) · `501` not supported on the active engine
+**Errors:** `400` media validation failure / (Baileys) media that is neither WebP nor an image that converts to one, or an animation with more than 500 frames / session not active / unknown body field · `401` missing/invalid API key · `403` key role below OPERATOR · `500` engine error · `409` conflict or engine not ready (retryable) · `501` not supported on the active engine
 
 #### POST /api/sessions/:sessionId/messages/send-poll
 
@@ -2249,6 +2249,8 @@ The `Contact` object returned by the list and get-by-id routes has this shape:
 
 List all contacts for a session, returned as an in-memory paginated window.
 
+On whatsapp-web.js, a contact the page holds under both its LID and its phone is listed once, under its phone id with the phone as `number`.
+
 **Auth:** API key
 
 **Path parameters**
@@ -2287,7 +2289,8 @@ List all contacts for a session, returned as an in-memory paginated window.
 The contacts this account has blocked — the read half of the block/unblock endpoints. A bare array
 of neutral contact ids, and ids only: whatsapp-web.js resolves full contact models, but Baileys'
 blocklist query answers bare jids, and inventing the other fields on one engine would make the two
-engines claim different things about the same account.
+engines claim different things about the same account. An id is listed once, even when whatsapp-web.js
+holds the contact under both its LID and its phone.
 
 **Auth:** API key
 
@@ -2725,7 +2728,7 @@ Returns the created `Group` directly (raw).
 }
 ```
 
-**Errors:** `400` validation (missing/empty `name` or `participants`, or any non-DTO field) / session not started · `401` missing/invalid `X-API-Key` · `403` key lacks OPERATOR role · `409` conflict or engine not ready (retryable) · `501` not supported on the active engine
+**Errors:** `400` validation (missing/empty `name` or `participants`, or any non-DTO field) / session not started · `401` missing/invalid `X-API-Key` · `403` key lacks OPERATOR role · `409` conflict or engine not ready (retryable) · `501` on whatsapp-web.js, the WhatsApp Web build the session runs has no job to create a group with, so nothing was asked of WhatsApp · `503` on whatsapp-web.js, the page's New group bundle failed to load or stayed pending for ten seconds: nothing was asked of WhatsApp, retry after a pause
 
 #### POST /api/sessions/:sessionId/groups/:groupId/participants
 
@@ -4871,12 +4874,87 @@ The key is read from the `X-API-Key` header, not the body; send an empty body. T
 **Response** `200`
 
 ```json
-{ "valid": true, "role": "operator" }
+{ "valid": true, "role": "operator", "dashboardSession": true, "email": "admin@example.com" }
 ```
+
+`dashboardSession` is `true` only for a key minted by a dashboard email + password login (see below), and `email` is then the signed-in account; any other valid key answers `"dashboardSession": false` with no `email`. The dashboard refuses a key whose `dashboardSession` is not `true`.
 
 **Errors:** `401` missing/invalid/revoked/expired key (raised by the global guard before the handler)
 
 > Implemented by `AuthValidateController` (`@Controller('auth')`), sharing the same `/api/auth` base.
+
+#### POST /api/auth/dashboard/login
+
+Sign in to the dashboard with email and password. Accounts come from the `DASHBOARD_USERS` environment variable; each login mints a fresh API key that carries the account's role and session list and expires after `DASHBOARD_SESSION_TTL_HOURS` (default 12).
+
+**Auth:** public
+
+**Request body**
+
+| Field            | Type   | Required | Description                                                     |
+| ---------------- | ------ | -------- | --------------------------------------------------------------- |
+| `email`          | string | yes      | Account email (case-insensitive)                                |
+| `password`       | string | yes      | Account password                                                |
+| `recaptchaToken` | string | no       | reCAPTCHA v3 token; required only when `RECAPTCHA_ENABLED=true` |
+
+**Response** `200`
+
+```json
+{
+  "apiKey": "owa_k1_…",
+  "role": "admin",
+  "email": "admin@example.com",
+  "expiresAt": "2026-09-25T02:00:00.000Z"
+}
+```
+
+**Errors:** `400` reCAPTCHA failed · `401` wrong email or password, an account without a password yet, or an account locked for 15 minutes after five wrong passwords
+
+#### POST /api/auth/dashboard/logout
+
+End the dashboard login behind the calling key: the minted key is deleted (or expired, when it is the last usable admin key). A key that is not a dashboard login is left untouched.
+
+**Auth:** API key (any valid role)
+
+**Response** `200`
+
+```json
+{ "loggedOut": true }
+```
+
+**Errors:** `401` missing/invalid key
+
+#### POST /api/auth/dashboard/forgot-password
+
+Email a single-use link to set or reset the password — also the first-time path, since a new account has no password. The response is identical whether or not the address has an account.
+
+**Auth:** public
+
+**Request body:** `email` (string, required), `recaptchaToken` (string, optional as above)
+
+**Response** `200`
+
+```json
+{ "submitted": true }
+```
+
+**Errors:** `400` reCAPTCHA failed · `503` the email could not be sent
+
+#### POST /api/auth/dashboard/reset-password
+
+Set a new password from an emailed link. The link works once and expires after `DASHBOARD_PASSWORD_RESET_TTL_MINUTES` (default 30). Setting a password clears any lockout and signs out the account's open logins.
+
+**Auth:** public
+
+**Request body:** `token` (string, required), `password` (string, 10–128 characters, required)
+
+**Response** `200`
+
+```json
+{ "submitted": true }
+```
+
+**Errors:** `400` password too short or too long · `404` unknown link · `410` link already used or expired
 
 ### 6.4.10 System (Health, Metrics, Stats, Settings, Audit)
 

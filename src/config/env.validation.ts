@@ -1,4 +1,5 @@
 import { resolve } from 'path';
+import { parseDashboardUsers } from '../modules/auth/dashboard-users';
 
 type EnvConfig = Record<string, unknown>;
 
@@ -167,6 +168,7 @@ export function validateEnv(config: EnvConfig): EnvConfig {
   checkPort('PORT');
   checkPort('DATABASE_PORT');
   checkPort('REDIS_PORT');
+  checkPort('SMTP_PORT');
 
   // Other numeric knobs: a non-integer (e.g. `RATE_LIMIT_SHORT_LIMIT=abc`) parses to NaN downstream,
   // which silently disables the corresponding limit/timeout. Reject at boot instead of coercing.
@@ -288,6 +290,8 @@ export function validateEnv(config: EnvConfig): EnvConfig {
     'SESSION_LEASE_HEARTBEAT_MS',
     'SESSION_TAKEOVER_SWEEP_MS',
     'SESSION_PROXY_TIMEOUT_MS',
+    // 0 would issue a token that is already expired the instant it's emailed.
+    'SELF_SERVICE_TOKEN_TTL_MINUTES',
     // Positive-only is the POINT here, not a convention: 0 arms no Puppeteer timer at all, so a
     // wedged renderer holds the request forever (see wwebjs-lifecycle.ts).
     'PUPPETEER_PROTOCOL_TIMEOUT_MS',
@@ -420,6 +424,13 @@ export function validateEnv(config: EnvConfig): EnvConfig {
     'POSTGRES_BUILTIN',
     'REDIS_BUILTIN',
     'MINIO_BUILTIN',
+    // Read with `=== 'true'` by SelfServiceApiKeyService / MailService: a typo silently leaves the
+    // self-service key flow off, or (for SMTP_SECURE) sends over what the operator believes is TLS.
+    'SELF_SERVICE_API_KEYS_ENABLED',
+    'SMTP_SECURE',
+    // Read with `=== 'true'` by RecaptchaService: a typo silently leaves the self-service forms
+    // unprotected against bot abuse, the exact failure mode this flag exists to prevent.
+    'RECAPTCHA_ENABLED',
     // Perf/observability only, but same silent-typo class.
     'CACHE_ENABLED',
     'DATABASE_LOGGING',
@@ -467,6 +478,68 @@ export function validateEnv(config: EnvConfig): EnvConfig {
   const provider = config['SEARCH_PROVIDER'] as string | undefined;
   if (provider !== undefined && provider !== '' && !['auto', 'builtin-fts', 'none'].includes(provider)) {
     errors.push(`SEARCH_PROVIDER must be one of: auto, builtin-fts, none (got ${JSON.stringify(provider)})`);
+  }
+
+  // Self-service API key requests send a real email carrying a login-equivalent credential, so the
+  // feature is only meaningful with SMTP actually configured, an allow-list narrowing who can mint a
+  // key with no admin in the loop, and a base URL to build the verification link against — without
+  // this guard, turning the flag on with any of those missing would boot fine and then either throw
+  // on the first request (SMTP_HOST/SMTP_FROM missing, see MailService) or silently issue keys to
+  // every email address on the internet (no allow-list) or email a broken localhost link (no URL).
+  // DASHBOARD_USERS is the only way to get a dashboard account; a typo there would otherwise surface
+  // as a user who silently cannot sign in.
+  try {
+    parseDashboardUsers(str('DASHBOARD_USERS'));
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+  for (const key of ['DASHBOARD_SESSION_TTL_HOURS', 'DASHBOARD_PASSWORD_RESET_TTL_MINUTES']) {
+    const value = str(key);
+    if (value !== undefined && !/^[1-9][0-9]*$/.test(value)) {
+      errors.push(`${key} must be a positive whole number (got "${value}")`);
+    }
+  }
+
+  if (str('SELF_SERVICE_API_KEYS_ENABLED') === 'true') {
+    if (!str('SMTP_HOST')) {
+      errors.push('SMTP_HOST is required when SELF_SERVICE_API_KEYS_ENABLED=true');
+    }
+    if (!str('SMTP_FROM')) {
+      errors.push('SMTP_FROM is required when SELF_SERVICE_API_KEYS_ENABLED=true');
+    }
+    if (!str('SELF_SERVICE_ALLOWED_EMAIL_DOMAINS')) {
+      errors.push(
+        'SELF_SERVICE_ALLOWED_EMAIL_DOMAINS is required when SELF_SERVICE_API_KEYS_ENABLED=true ' +
+          '(comma-separated list, e.g. "example.com"); without it every email address could self-issue a key',
+      );
+    }
+    if (!str('DASHBOARD_URL') && !str('BASE_URL')) {
+      errors.push(
+        'DASHBOARD_URL (or BASE_URL) is required when SELF_SERVICE_API_KEYS_ENABLED=true, to build the ' +
+          'verification link sent by email',
+      );
+    }
+  }
+
+  // reCAPTCHA gates the same unauthenticated self-service forms above against bot abuse. The site
+  // key is public (the dashboard embeds it in the widget) and the secret key is what
+  // RecaptchaService presents to Google's siteverify — without either, turning the flag on would
+  // boot fine and then reject every submission with "reCAPTCHA is misconfigured" (missing secret)
+  // or render a widget that can never produce a valid token (missing site key).
+  if (str('RECAPTCHA_ENABLED') === 'true') {
+    if (!str('RECAPTCHA_SECRET_KEY')) {
+      errors.push('RECAPTCHA_SECRET_KEY is required when RECAPTCHA_ENABLED=true');
+    }
+    if (!str('RECAPTCHA_SITE_KEY')) {
+      errors.push('RECAPTCHA_SITE_KEY is required when RECAPTCHA_ENABLED=true');
+    }
+  }
+  const recaptchaMinScore = str('RECAPTCHA_MIN_SCORE');
+  if (recaptchaMinScore !== undefined) {
+    const n = Number(recaptchaMinScore);
+    if (!Number.isFinite(n) || n < 0 || n > 1) {
+      errors.push(`RECAPTCHA_MIN_SCORE must be a number between 0 and 1 (got "${recaptchaMinScore}")`);
+    }
   }
 
   if (errors.length > 0) {

@@ -43,7 +43,8 @@
     "refresh": "Yenile",
     "errorGeneric": "Bir hata oluştu",
     "unknownError": "Bilinmeyen hata",
-    "retry": "Yeniden Dene"
+    "retry": "Yeniden Dene",
+    "copy": "Copy"
   },
   "theme": {
     "light": "Açık",
@@ -187,7 +188,19 @@
     "help": "Yardıma mı ihtiyacınız var?",
     "viewDocs": "Dokümantasyonu Görüntüle",
     "footer": "Yudhi Armyndharis ve OpenWA Topluluğu tarafından ❤️ ile yapılmıştır",
-    "version": "v{{version}} · {{date}}"
+    "version": "v{{version}} · {{date}}",
+    "forgotApiKey": "Lost your API key? Recover it",
+    "requestApiKey": "Don't have an API key? Request one",
+    "email": "E-posta",
+    "emailPlaceholder": "siz@example.com",
+    "password": "Şifre",
+    "passwordPlaceholder": "Şifrenizi girin",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle",
+    "credentialsRequired": "E-posta ve şifre gereklidir",
+    "signIn": "Giriş yap",
+    "signingIn": "Giriş yapılıyor...",
+    "forgotPassword": "Şifrenizi mi unuttunuz, yoksa ilk girişiniz mi?"
   },
   "dashboard": {
     "title": "Kontrol Paneli",
@@ -575,19 +588,16 @@
       "copy": "Kopyala",
       "revoke": "Geçersiz Kıl",
       "delete": "Sil",
-      "editSessions": "Oturumları düzenle"
+      "edit": "Edit"
     },
-    "sessions": {
-      "label": "Oturum erişimi",
-      "hint": "Bu anahtarın kullanabileceği oturumları seçin.",
-      "all": "Tüm oturumlar",
-      "empty": "Henüz oturum yok. Oturumlar oluşunca bu anahtar hepsine erişebilir.",
-      "restricted": "{{count}} seçildi",
-      "editTitle": "Oturum erişimini düzenle",
-      "save": "Kaydet",
-      "choose": "Oturumları seç",
-      "leaveAll": "Tüm oturumlar için bırak"
-    }
+    "allSessions": "All sessions",
+    "editTitle": "Edit API Key",
+    "noSessionsYet": "No sessions yet",
+    "saveChanges": "Save Changes",
+    "sessionsCount": "{{count}} session",
+    "sessionsCount_other": "{{count}} sessions",
+    "sessionsHint": "Leave empty to allow access to every session",
+    "sessionsLabel": "Sessions"
   },
   "logs": {
     "title": "Denetim Kayıtları (Audit Logs)",
@@ -1003,5 +1013,72 @@
       "current": "Bu oturum"
     },
     "loading": "Aranıyor…"
+  },
+  "forgotApiKey": {
+    "corporateEmailHint": "Use your corporate/company email address. Requests from personal or unrecognized domains will not receive a key.",
+    "emailLabel": "Work email",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "Name and email are required",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Budi Santoso",
+    "requestNewInstead": "Never requested a key before? Request one instead",
+    "submit": "Send recovery email",
+    "submittedBody": "If {{email}} has a key registered, a recovery link is on its way. Clicking it will deactivate the old key and issue a new one.",
+    "submittedTitle": "Check your email",
+    "submitting": "Sending...",
+    "subtitle": "Enter your name and the work email your key is registered to — we'll send a verification link to issue a replacement.",
+    "title": "Recover Your API Key"
+  },
+  "recoverApiKey": {
+    "successBodyNoneRevoked": "Copy it now — it will not be shown again.",
+    "successBodyRevoked_one": "Your previous key has been deactivated. Copy the new one now — it will not be shown again.",
+    "successBodyRevoked_other": "Your {{count}} previous keys have been deactivated. Copy the new one now — it will not be shown again.",
+    "successTitle": "Your API key has been recovered"
+  },
+  "forgotPassword": {
+    "title": "Şifre belirle veya sıfırla",
+    "subtitle": "Hesap e-postanızı girin, yeni bir şifre belirlemeniz için bir bağlantı gönderelim.",
+    "emailRequired": "E-posta gereklidir",
+    "submit": "Bağlantı gönder",
+    "submitting": "Gönderiliyor...",
+    "submittedTitle": "E-postanızı kontrol edin",
+    "submittedBody": "{{email}} adresinin bir panel hesabı varsa, şifrenizi belirlemeniz için bir bağlantı yolda.",
+    "backToLogin": "Girişe dön"
+  },
+  "resetPassword": {
+    "title": "Yeni şifre belirle",
+    "subtitle": "En az {{min}} karakterlik bir şifre seçin.",
+    "newPassword": "Yeni şifre",
+    "confirmPassword": "Yeni şifreyi onayla",
+    "tooShort": "Şifre en az {{min}} karakter olmalıdır",
+    "mismatch": "Şifreler eşleşmiyor",
+    "submit": "Şifreyi kaydet",
+    "submitting": "Kaydediliyor...",
+    "doneTitle": "Şifre kaydedildi",
+    "doneBody": "Artık yeni şifrenizle giriş yapabilirsiniz.",
+    "missingToken": "Bu bağlantıda belirteç eksik. Giriş sayfasından yenisini isteyin."
+  },
+  "requestApiKey": {
+    "backToLogin": "Back to login",
+    "corporateEmailHint": "Use your corporate/company email address. Requests from personal or unrecognized domains will not receive a key.",
+    "emailLabel": "Work email",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "Name and email are required",
+    "lostKeyInstead": "Already have a key but lost it? Recover it instead",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Budi Santoso",
+    "submit": "Send verification email",
+    "submittedBody": "If {{email}} is eligible, a verification link is on its way. Click it to receive your API key.",
+    "submittedTitle": "Check your email",
+    "submitting": "Sending...",
+    "subtitle": "Enter your name and work email — we'll send a verification link to issue your key.",
+    "title": "Request an API Key"
+  },
+  "verifyApiKey": {
+    "errorTitle": "Verification failed",
+    "missingToken": "This link is missing its verification token.",
+    "successBody": "Copy it now — it will not be shown again.",
+    "successTitle": "Your API key is ready",
+    "verifying": "Verifying your link..."
   }
 }

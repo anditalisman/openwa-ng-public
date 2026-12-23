@@ -134,6 +134,27 @@ export const BLANK_SHADOWED_ENV_KEYS: string[] = [
   'WWEBJS_WEB_VERSION',
   'WWEBJS_WEB_VERSION_REMOTE_PATH',
   'WWEBJS_AUTH_TIMEOUT_MS',
+  // Advertised base URL + self-service API key requests (opt-in, off unless explicitly enabled).
+  // Blank-forwarded like everything else here so an operator who sets nothing does not have an
+  // empty string shadow a value in .env / data/.env.generated.
+  'SELF_SERVICE_API_KEYS_ENABLED',
+  'SELF_SERVICE_ALLOWED_EMAIL_DOMAINS',
+  'SELF_SERVICE_TOKEN_TTL_MINUTES',
+  // reCAPTCHA for the self-service forms above (opt-in, off unless explicitly enabled).
+  'RECAPTCHA_ENABLED',
+  'RECAPTCHA_SITE_KEY',
+  'RECAPTCHA_SECRET_KEY',
+  'RECAPTCHA_MIN_SCORE',
+  'SMTP_HOST',
+  'SMTP_PORT',
+  'SMTP_SECURE',
+  'SMTP_USER',
+  'SMTP_PASSWORD',
+  'SMTP_FROM',
+  // Dashboard email + password sign-in.
+  'DASHBOARD_USERS',
+  'DASHBOARD_SESSION_TTL_HOURS',
+  'DASHBOARD_PASSWORD_RESET_TTL_MINUTES',
   // The remainder of the documented knob set, forwarded blank once the compose forwarding list was
   // completed (compose-parity.spec.ts now derives the required forwards from .env.example, so every
   // entry here exists because a `${KEY:-}` line renders blank when the operator sets nothing).

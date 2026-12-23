@@ -74,6 +74,7 @@ function createMockSession(overrides: Partial<Session> = {}): Session {
     claimedAt: null,
     leaseExpiresAt: null,
     nodeUrl: null,
+    createdByApiKeyId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -723,6 +724,26 @@ describe('SessionService', () => {
 
       await expect(service.create({ name: 'test-session' })).rejects.toThrow(ConflictException);
     });
+
+    it('records which API key created the session (powers AuthService.resolveEffectiveAllowedSessions)', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(null);
+      (repository.create as jest.Mock).mockReturnValue(createMockSession());
+      (repository.save as jest.Mock).mockResolvedValue(createMockSession());
+
+      await service.create({ name: 'test-session' }, 'key-42');
+
+      expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ createdByApiKeyId: 'key-42' }));
+    });
+
+    it('leaves createdByApiKeyId null when no creating key is supplied', async () => {
+      (repository.findOne as jest.Mock).mockResolvedValue(null);
+      (repository.create as jest.Mock).mockReturnValue(createMockSession());
+      (repository.save as jest.Mock).mockResolvedValue(createMockSession());
+
+      await service.create({ name: 'test-session' });
+
+      expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ createdByApiKeyId: null }));
+    });
   });
 
   // ── findAll / findOne ─────────────────────────────────────────────
@@ -751,11 +772,11 @@ describe('SessionService', () => {
       });
     });
 
-    it('returns all sessions for an unrestricted key (null/empty allowlist)', async () => {
+    it('returns all sessions for an unrestricted key (null/undefined allowlist)', async () => {
       (repository.find as jest.Mock).mockResolvedValue([]);
 
       await service.findAll(null);
-      await service.findAll([]);
+      await service.findAll(undefined);
 
       expect(repository.find).toHaveBeenCalledTimes(2);
       expect(repository.find).toHaveBeenNthCalledWith(1, {
@@ -768,6 +789,13 @@ describe('SessionService', () => {
         take: 1000,
         skip: 0,
       });
+    });
+
+    it('returns nothing for an explicit empty allowlist, without querying (non-admin key that owns no sessions)', async () => {
+      const result = await service.findAll([]);
+
+      expect(result).toEqual([]);
+      expect(repository.find).not.toHaveBeenCalled();
     });
 
     it('applies bounded pagination to the database query', async () => {
@@ -6287,6 +6315,14 @@ describe('SessionService', () => {
         maxReconnectAttempts: null,
         reconnectBaseDelay: 5000,
       });
+    });
+
+    it.each(['text', ['item'], 42, true, null])('ignores a stored non-object config (%p)', async stored => {
+      (repository.findOne as jest.Mock).mockResolvedValue(createMockSession({ config: stored as never }));
+
+      await service.updateConfig('sess-uuid-1', { autoRejectCalls: true });
+
+      expect(writtenConfig()).toEqual({ autoRejectCalls: true });
     });
 
     it('merges into the opaque column, leaving keys it does not own untouched', async () => {

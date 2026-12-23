@@ -43,7 +43,8 @@
     "refresh": "Refresh",
     "errorGeneric": "An error occurred",
     "unknownError": "Unknown error",
-    "retry": "Retry"
+    "retry": "Retry",
+    "copy": "Copy"
   },
   "theme": {
     "light": "Light",
@@ -186,8 +187,86 @@
     "connectionError": "Unable to connect to server. Please try again.",
     "help": "Need help?",
     "viewDocs": "View Documentation",
-    "footer": "Made with ❤️ by Yudhi Armyndharis and the OpenWA Community",
-    "version": "v{{version}} · {{date}}"
+    "requestApiKey": "Don't have an API key? Request one",
+    "forgotApiKey": "Lost your API key? Recover it",
+    "version": "v{{version}} · {{date}}",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "credentialsRequired": "Email and password are required",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "forgotPassword": "Forgot your password, or signing in for the first time?"
+  },
+  "requestApiKey": {
+    "title": "Request an API Key",
+    "subtitle": "Enter your name and work email — we'll send a verification link to issue your key.",
+    "corporateEmailHint": "Use your corporate/company email address. Requests from personal or unrecognized domains will not receive a key.",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Budi Santoso",
+    "emailLabel": "Work email",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "Name and email are required",
+    "submit": "Send verification email",
+    "submitting": "Sending...",
+    "submittedTitle": "Check your email",
+    "submittedBody": "If {{email}} is eligible, a verification link is on its way. Click it to receive your API key.",
+    "lostKeyInstead": "Already have a key but lost it? Recover it instead",
+    "backToLogin": "Back to login"
+  },
+  "verifyApiKey": {
+    "verifying": "Verifying your link...",
+    "successTitle": "Your API key is ready",
+    "successBody": "Copy it now — it will not be shown again.",
+    "errorTitle": "Verification failed",
+    "missingToken": "This link is missing its verification token."
+  },
+  "forgotApiKey": {
+    "title": "Recover Your API Key",
+    "subtitle": "Enter your name and the work email your key is registered to — we'll send a verification link to issue a replacement.",
+    "corporateEmailHint": "Use your corporate/company email address. Requests from personal or unrecognized domains will not receive a key.",
+    "nameLabel": "Your name",
+    "namePlaceholder": "e.g. Budi Santoso",
+    "emailLabel": "Work email",
+    "emailPlaceholder": "you@example.com",
+    "fieldsRequired": "Name and email are required",
+    "submit": "Send recovery email",
+    "submitting": "Sending...",
+    "submittedTitle": "Check your email",
+    "submittedBody": "If {{email}} has a key registered, a recovery link is on its way. Clicking it will deactivate the old key and issue a new one.",
+    "requestNewInstead": "Never requested a key before? Request one instead"
+  },
+  "recoverApiKey": {
+    "successTitle": "Your API key has been recovered",
+    "successBodyRevoked_one": "Your previous key has been deactivated. Copy the new one now — it will not be shown again.",
+    "successBodyRevoked_other": "Your {{count}} previous keys have been deactivated. Copy the new one now — it will not be shown again.",
+    "successBodyNoneRevoked": "Copy it now — it will not be shown again."
+  },
+  "forgotPassword": {
+    "title": "Set or Reset Your Password",
+    "subtitle": "Enter your account email and we'll send a link to set a new password.",
+    "emailRequired": "Email is required",
+    "submit": "Send link",
+    "submitting": "Sending...",
+    "submittedTitle": "Check your email",
+    "submittedBody": "If {{email}} has a dashboard account, a link to set your password is on its way.",
+    "backToLogin": "Back to sign in"
+  },
+  "resetPassword": {
+    "title": "Set a New Password",
+    "subtitle": "Choose a password of at least {{min}} characters.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "tooShort": "Password must be at least {{min}} characters",
+    "mismatch": "The passwords do not match",
+    "submit": "Save password",
+    "submitting": "Saving...",
+    "doneTitle": "Password saved",
+    "doneBody": "You can now sign in with your new password.",
+    "missingToken": "This link is missing its token. Request a new one from the sign-in page."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -575,19 +654,16 @@
       "copy": "Copy",
       "revoke": "Revoke",
       "delete": "Delete",
-      "editSessions": "Edit sessions"
+      "edit": "Edit"
     },
-    "sessions": {
-      "label": "Session access",
-      "hint": "Select the sessions this key may use.",
-      "all": "All sessions",
-      "empty": "No sessions yet. This key will be able to access every session once any exist.",
-      "restricted": "{{count}} selected",
-      "editTitle": "Edit session access",
-      "save": "Save",
-      "choose": "Choose sessions",
-      "leaveAll": "Leave for all sessions"
-    }
+    "sessionsLabel": "Sessions",
+    "sessionsHint": "Leave empty to allow access to every session",
+    "noSessionsYet": "No sessions yet",
+    "allSessions": "All sessions",
+    "sessionsCount": "{{count}} session",
+    "sessionsCount_other": "{{count}} sessions",
+    "editTitle": "Edit API Key",
+    "saveChanges": "Save Changes"
   },
   "logs": {
     "title": "Audit Logs",

@@ -195,6 +195,19 @@ setting. If you are behind a TLS proxy, ignore that warning — the directive is
 > `docker-compose.yml` topology), which serves the dashboard over HTTPS and makes the upgrade a
 > no-op.
 
+### Issue: QR tidak muncul pada halaman `/login/` dan start gagal dengan `auth timeout`
+
+WhatsApp Web dapat mengarahkan browser yang belum ditautkan ke `/login/`. Pada halaman ini,
+state socket disediakan oleh `WAWebBackendEventBus`, bukan `WAWebSocketModel`.
+Fork memakai whatsapp-web.js 1.34.8 dengan `scripts/patch-wwebjs-login-route.js` untuk menangani
+perbedaan tersebut. Patch mencakup boot, event autentikasi, pairing code, logout, dan pembacaan state.
+
+Jalankan `npm ci` untuk install dari source, atau bangun ulang image melalui Dockerfile repo ini.
+Image menjalankan patch tanpa `--best-effort`, sehingga bentuk library yang tidak didukung menggagalkan build.
+Pada install yang sudah memakai 1.34.8, patch juga dapat diterapkan dengan
+`node scripts/patch-wwebjs-login-route.js`, lalu restart aplikasi. Jangan hapus folder kredensial
+hanya karena QR tidak muncul.
+
 ### Issue: Session Won't Connect
 
 **Symptoms:**
@@ -249,6 +262,22 @@ Proxy egress (if WhatsApp is blocked on your network) is configured **per sessio
 `proxyUrl`/`proxyType` fields on `POST /api/sessions` — it is **not** an environment variable, and an
 unreachable proxy silently blocks the WhatsApp WebSocket (see the _No QR code appears, or `/start`
 returns `504`_ entry below).
+
+### Issue: Phone-number pairing fails with "Couldn't link device" (Baileys)
+
+**Symptoms:**
+
+- `POST /api/sessions/:sessionId/pairing-code` returns a code, but the phone answers "Couldn't link device" after it is entered
+- The engine log then shows a `401` close with `Session disconnected: logged out`, the auth directory is cleared, and the session comes back at `qr_ready` with no phone
+- Linking the same account by QR works
+
+**Cause:** the pairing request carries the linked-device identity, and some accounts reject a
+non-standard one. The default device name is `Ubuntu`; if `BAILEYS_BROWSER_NAME` is set to a custom
+brand, set it back to `Ubuntu` (or another standard OS name like `macOS` or `Windows`),
+restart OpenWA itself (the name is read at boot, so stopping and starting the session is not enough),
+and request a fresh code. The name applies to new pairings only; a session that is already linked
+keeps the name it was paired with until it is re-linked. See the phone-number pairing example in
+`docs/examples/session-phone-number-pairing.md`.
 
 ### Issue: No QR code appears, or `POST /api/sessions/:sessionId/start` returns `504`
 
@@ -306,6 +335,15 @@ default behaviour rather than the pin you asked for. With
 from that registry and pins its HTML — note this HTML is fetched from a third-party repository and
 executed inside the `web.whatsapp.com` origin without an integrity check. Set
 `WWEBJS_WEB_VERSION=off` to disable pinning and use the first-party build served by WhatsApp.
+
+If the session is still `authenticating` 90 s after the link, OpenWA stops waiting. If WhatsApp Web
+reports the session connected but its event bridge never attached, the session is marked `failed` with
+the credentials kept (action `ready_reconcile_bridge_dead`), whether it was linked in that start or
+restored: restart it to relaunch the browser. Otherwise, a session linked by a QR or pairing code in
+that start has its saved credentials cleared once and comes back with a fresh QR. A session restored
+from saved credentials is marked `failed` with the credentials kept (action
+`ready_reconcile_timeout_restored`): restart it; to pair again, delete it (which clears the saved
+credentials) and create it anew; or pin `WWEBJS_WEB_VERSION`.
 
 ### Issue: QR generation times out on slow first boot (WSL2 / low-resource)
 
@@ -734,6 +772,10 @@ consecutive failures as a disconnect, so a wedge is picked up in roughly 75 to 1
 value is. There is no measurement in this repo saying how large an account has to be before 180000
 is too small, so treat any value above it as an escape hatch you reached for after seeing the error
 above, not as a default worth pre-emptively setting.
+
+A probe that answers alive but takes 5 s or more is logged (`action: watchdog_probe_slow`, with
+`durationMs`), one line per slow probe. The time is measured in the gateway, so a busy page and a
+busy gateway process both show in it.
 
 > Do not set it to `0`, and do not reach for a row of nines. The gateway refuses to boot on either.
 > Puppeteer only arms its timer for a truthy value, so `0` drops the bound altogether and a wedged

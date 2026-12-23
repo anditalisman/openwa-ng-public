@@ -15,6 +15,7 @@ import {
   type StatsPeriod,
   type CreateInstanceInput,
   type UpdateInstanceInput,
+  type ApiKey,
 } from '../services/api';
 
 // ── Query Keys ────────────────────────────────────────────────────────
@@ -201,19 +202,10 @@ export function useCreateApiKeyMutation() {
 export function useUpdateApiKeyMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
+    mutationFn: (params: {
       id: string;
-      data: {
-        name?: string;
-        role?: string;
-        allowedIps?: string[];
-        allowedSessions?: string[];
-        expiresAt?: string;
-      };
-    }) => apiKeyApi.update(id, data),
+      data: { name?: string; role?: ApiKey['role']; allowedSessions?: string[]; allowedIps?: string[] };
+    }) => apiKeyApi.update(params.id, params.data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
     },
